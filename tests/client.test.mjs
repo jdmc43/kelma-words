@@ -18,6 +18,14 @@ function fakeApi() {
       }))) }
     }
     if (path.startsWith('/user/words/changes')) return { cursor: 'c2', states: { 'de:Haus': 'stable', 'de:blicken': 'inreview' } }
+    if (path.startsWith('/user/words/explain')) {
+      const word = new URLSearchParams(path.split('?')[1]).get('word')
+      const notes = {
+        'Häusern': [{ note: 'n1', how: 'linker', cards: [{ note: 'n1', card: 1, suspended: false }] }],
+        Katze: [{ note: 'n2', how: 'import', cards: [{ note: 'n2', card: 2, suspended: true }] }]
+      }[word] || []
+      return { word, candidates: [{ id: `de:${word}`, state: null, notes: [] }, { id: { 'Häusern': 'de:Haus' }[word] || `de:${word}`, state: 'memorizing', notes }] }
+    }
     if (path.startsWith('/user/words/ops')) return { results: [{ applied: true }], states: { 'de:Katze': 'ignored' } }
     throw new Error(path)
   }
@@ -64,4 +72,15 @@ test('a learner not on the new model yet, or an answer that doesn\'t say: the ol
     assert.equal(await words.start(), false, JSON.stringify(answer))
     assert.equal(words.enabled, false)
   }
+})
+
+test('a word follows its cards only when its lemma has a linked card that counts', async () => {
+  const api = fakeApi()
+  const words = createWordsClient({ request: api.request, language: 'German' })
+  await words.start()
+  await words.resolve(['Häusern Katze Fenster'])
+  assert.equal(await words.followsCards('Häusern'), true, 'its card\'s next review sets its color again')
+  assert.equal(await words.followsCards('Katze'), false, 'a suspended card doesn\'t count')
+  assert.equal(await words.followsCards('Fenster'), false, 'no card: a mark is simply its color')
+  assert.ok(api.calls.includes('GET /user/words/explain'))
 })
