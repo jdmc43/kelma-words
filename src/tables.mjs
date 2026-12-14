@@ -14,8 +14,9 @@ const cardKey = (card) => [card.phase, card.scheduledDays, Boolean(card.suspende
  * @param {object} input
  * @param {(code: string) => Promise<object|null>} input.load the stored tables of a language (null: none yet)
  * @param {(code: string, stored: object) => Promise<void>} input.save
- * @param {(code: string) => Promise<object[]>} [input.cards] the cards of the notes the learner's words link to
- * @param {(code: string) => Promise<object[]>} [input.links] links worked out outside the tables (a card field's word), { lemma, note, how }
+ * @param {(code: string, notes: string[]) => Promise<object[]>} [input.cards] the cards of the notes the learner's words link to (notes: the stored links'; the app adds its own, e.g. a word field's)
+ * @param {(code: string) => Promise<object[]>} [input.links] links worked out outside the tables (a card field's word): { lemma, note, how }, and
+ *   { lemma: 'user:…', note, headword } for a word the lexicon lacks (its own lemma, not stored either)
  * @param {() => number} [input.now]
  * @param {number} [input.cardsFreshMs] cards read this recently are used again (changes() reads them, then data())
  */
@@ -31,7 +32,11 @@ export function createWordTables({ load, save, cards = async () => [], links = a
         const stored = (await load(code)) || {}
         const tables = { ...emptyTables(), ...(stored.tables || {}) }
         clock = Math.max(clock, Number(stored.clock) || 0)
-        return { tables, cards: new Map(), cardsChanged: new Map(), gone: new Map(), derived: new Map(), derivedChanged: new Map(), cardsReadAt: null, reading: null }
+        return {
+          tables, cards: new Map(), cardsChanged: new Map(), gone: new Map(),
+          derived: new Map(), derivedChanged: new Map(), derivedLemmas: new Map(), derivedLemmasChanged: new Map(),
+          cardsReadAt: null, reading: null
+        }
       })().catch((err) => { open.delete(code); throw err }))
     }
     return open.get(code)
@@ -46,7 +51,8 @@ export function createWordTables({ load, save, cards = async () => [], links = a
     return entry.reading
   }
   async function readCardsNow(code, entry) {
-    const [rows, derived] = await Promise.all([cards(code), links(code)])
+    const notes = [...new Set(Object.values(entry.tables.links || {}).filter((link) => !link.deleted).map((link) => link.note))]
+    const [rows, derived] = await Promise.all([cards(code, notes), links(code)])
     entry.cardsReadAt = now()
     const seen = new Set()
     for (const row of rows || []) {
@@ -72,6 +78,16 @@ export function createWordTables({ load, save, cards = async () => [], links = a
     for (const [key, row] of next) if (!entry.derived.has(key)) entry.derivedChanged.set(key, { ...row, modified: tick() })
     for (const [key, row] of entry.derived) if (!next.has(key)) entry.derivedChanged.set(key, { ...row, deleted: true, modified: tick() })
     entry.derived = next
+    // Their own lemmas (a field's word the lexicon lacks), the same way.
+    const lemmas = new Map()
+    for (const link of derived || []) {
+      if (link.headword && String(link.lemma).startsWith('user:') && !lemmas.has(String(link.lemma))) {
+        lemmas.set(String(link.lemma), { lemma: String(link.lemma), headword: String(link.headword), pos: '', forms: [] })
+      }
+    }
+    for (const [lemma, row] of lemmas) if (!entry.derivedLemmas.has(lemma)) entry.derivedLemmasChanged.set(lemma, { ...row, modified: tick() })
+    for (const [lemma, row] of entry.derivedLemmas) if (!lemmas.has(lemma)) entry.derivedLemmasChanged.set(lemma, { ...row, deleted: true, modified: tick() })
+    entry.derivedLemmas = lemmas
   }
 
   async function data(code) {
@@ -80,7 +96,9 @@ export function createWordTables({ load, save, cards = async () => [], links = a
     const own = tablesData(entry.tables)
     const linked = new Set(own.links.map((link) => `${link.lemma}\u0000${link.note}`))
     const links = [...own.links, ...[...entry.derived.values()].filter((link) => !linked.has(`${link.lemma}\u0000${link.note}`))]
-    return { ...emptyWordData(), ...own, links, cards: [...entry.cards.values()], cursor: String(clock) }
+    const stored = new Set(own.userLemmas.map((row) => row.lemma))
+    const userLemmas = [...own.userLemmas, ...[...entry.derivedLemmas.values()].filter((row) => !stored.has(row.lemma))]
+    return { ...emptyWordData(), ...own, links, userLemmas, cards: [...entry.cards.values()], cursor: String(clock) }
   }
 
   async function changesSince(code, since) {
@@ -92,7 +110,9 @@ export function createWordTables({ load, save, cards = async () => [], links = a
     return {
       marks: rows('marks'),
       links: [...rows('links'), ...[...entry.derivedChanged.values()].filter((row) => row.modified > after)],
-      forms: rows('forms'), userLemmas: rows('userLemmas'), meanings: rows('meanings'),
+      forms: rows('forms'),
+      userLemmas: [...rows('userLemmas'), ...[...entry.derivedLemmasChanged.values()].filter((row) => row.modified > after)],
+      meanings: rows('meanings'),
       cards: changedCards.map((id) => entry.cards.get(id) || { card: id, note: entry.gone.get(id) || '', deleted: true }),
       serverTime: String(clock)
     }

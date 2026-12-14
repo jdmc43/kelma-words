@@ -148,6 +148,30 @@ test('a card field\'s word (KelmaConnect, AnkiConnect) links without being store
   assert.equal(words.stateOf('Haus'), null, 'the field changed: no longer linked')
 })
 
+test('a card field\'s word the lexicon lacks: its own lemma (not stored), with the card\'s state', async () => {
+  const setup = localSetup()
+  const words = createWordsClient({ request: setup.request, language: 'German' })
+  await words.start()
+  await words.resolve(['moin'])
+  assert.equal(words.info('moin').lemma, null)
+  setup.state.fieldLinks = [{ lemma: 'user:de:moin', note: '5', headword: 'moin' }]
+  setup.state.cards = [{ note: '5', card: 8, phase: 'review', scheduledDays: 3, suspended: false, lastReview: 10 }]
+  await words.refresh()
+  assert.equal(words.info('moin').lemma, 'user:de:moin', 'resolved again: the own lemma is a candidate')
+  assert.equal(words.stateOf('moin'), 'memorizing')
+  assert.equal(Object.keys(setup.storage.get('de')?.tables?.userLemmas || {}).length, 0, 'not stored')
+})
+
+test('the cards asked for: the notes the stored links point to', async () => {
+  const setup = localSetup()
+  const asked = []
+  const tables = createWordTables({ load: async () => null, save: async () => {}, cards: async (code, notes) => { asked.push(notes); return [] } })
+  await tables.sendOps([{ id: '1', language: 'de', op: 'link', lemma: 'de:Haus', note: '42', how: 'card-maker', at: 1 }])
+  await tables.data('de')
+  assert.deepEqual(asked.at(-1), ['42'])
+  void setup
+})
+
 test('the learner\'s own word and corrections: the client resolves again', async () => {
   const setup = localSetup()
   const words = createWordsClient({ request: setup.request, language: 'German' })
