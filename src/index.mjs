@@ -7,3 +7,4 @@ export { STAGES, STAGE_LABELS, STAGE_COLORS, STABLE_INTERVAL_DAYS, cardStage, fu
 export { lemmaStates } from './state.mjs'
 export { lineWords } from './line.mjs'
 export { resolve, withLearner } from './resolve.mjs'
+export { createWordsClient, LEGACY_STATES, STAGE_OF_LEGACY } from './client.mjs'

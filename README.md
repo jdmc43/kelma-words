@@ -34,6 +34,7 @@ resolve(['Ich ging in die Häusern'], { net: withLearner(german, { forms, userLe
 | `state` | `lemmaStates({ marks, links, cards })`: ignored always wins; a mark newer than the cards' last review wins; else the furthest stage among the linked notes' cards (suspended ones don't count). |
 | `line` | `lineWords(line)`: the words of a line and where they are. |
 | `resolve` | `resolve(lines, { net, states })`, and `withLearner(net, { forms, userLemmas })`: the learner's corrections and own words over the lexicon. |
+| `client` (`@kelma/words/client`) | For apps that only show words: `createWordsClient({ request, language })` keeps what the Immersion API's `/user/words/*` said (states, `resolve`, `changes`) and answers lookups (`stateOf`, `legacyStateOf`, `dotOf`, `info`); `set` shows the learner's action at once; `ops` writes. It works nothing out. |
 
 Lemma ids: `<language>:<headword>` (Arabic script: the vowelled headword), with `:<part of
 speech>` when two lemmas share a headword (`ar:أَنَّ:conj`); a learner's own word:
