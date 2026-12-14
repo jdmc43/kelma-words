@@ -1,37 +1,279 @@
-{ "about": "resolve(lines, { net: withLearner(net, theirs), states: lemmaStates(data) }) → each word's lemma, state, dot",
-  "cases": [
-  { "name": "a form takes its lemma's state; an unknown lemma gets the dot; names don't",
-    "net": "de", "lines": ["John ging in die Häusern"],
-    "data": { "links": [{ "lemma": "de:Haus", "note": "n1" }], "cards": [{ "note": "n1", "card": 1, "phase": "review", "scheduledDays": 5, "lastReview": 1 }],
-              "marks": [{ "lemma": "de:gehen", "state": "stable", "at": 1 }] },
-    "expect": [
-      { "text": "John", "lemma": null, "state": null, "dot": false },
-      { "text": "ging", "lemma": "de:gehen", "state": "stable", "dot": false },
-      { "text": "in", "lemma": null, "state": null, "dot": true },
-      { "text": "die", "lemma": null, "state": null, "dot": true },
-      { "text": "Häusern", "lemma": "de:Haus", "state": "memorizing", "dot": false } ] },
-  { "name": "of a word's candidates, the learner's wins",
-    "net": "de", "lines": ["blicke"],
-    "data": { "marks": [{ "lemma": "de:blicken", "state": "inreview", "at": 1 }] },
-    "expect": [ { "text": "blicke", "lemma": "de:blicken", "state": "inreview", "dot": false } ] },
-  { "name": "the learner's correction: a form that isn't this word's",
-    "net": "de", "lines": ["haus"], "theirs": { "forms": [{ "form": "haus", "lemma": "de:hausen", "action": "remove" }] },
-    "data": { "marks": [{ "lemma": "de:hausen", "state": "stable", "at": 1 }] },
-    "expect": [ { "text": "haus", "lemma": "de:Haus", "state": null, "dot": true } ] },
-  { "name": "the learner's own lemma",
-    "net": "de", "lines": ["Moin Leute"], "theirs": { "userLemmas": [{ "lemma": "user:de:moin", "headword": "moin", "pos": "intj" }] },
-    "data": { "marks": [{ "lemma": "user:de:moin", "state": "stable", "at": 1 }] },
-    "expect": [ { "text": "Moin", "lemma": "user:de:moin", "state": "stable", "dot": false }, { "text": "Leute", "lemma": null, "state": null, "dot": true } ] },
-  { "name": "plain Arabic: the learner's homograph, with how sure",
-    "net": "ar", "lines": ["علم"],
-    "data": { "marks": [{ "lemma": "ar:عَلَّمَ", "state": "memorizing", "at": 1 }] },
-    "expect": [ { "text": "علم", "lemma": "ar:عَلَّمَ", "state": "memorizing", "dot": false, "sureBelow": 0.5 } ] },
-  { "name": "vowelled Arabic: only the word it spells",
-    "net": "ar", "lines": ["عَلِمَ"],
-    "data": { "marks": [{ "lemma": "ar:عَلَّمَ", "state": "memorizing", "at": 1 }] },
-    "expect": [ { "text": "عَلِمَ", "lemma": "ar:عَلِمَ", "state": null, "dot": true } ] },
-  { "name": "Arabic clitics",
-    "net": "ar", "lines": ["والكتاب"],
-    "data": { "marks": [{ "lemma": "ar:كِتَاب", "state": "stable", "at": 1 }] },
-    "expect": [ { "text": "والكتاب", "lemma": "ar:كِتَاب", "state": "stable", "dot": false } ] }
-] }
+{
+ "about": "resolve(lines, { net: withLearner(net, theirs), states: lemmaStates(data) }) → each word's lemma, state, dot",
+ "cases": [
+  {
+   "name": "a form takes its lemma's state; an unknown lemma gets the dot; names don't",
+   "net": "de",
+   "lines": [
+    "John ging in die Häusern"
+   ],
+   "data": {
+    "links": [
+     {
+      "lemma": "de:Haus",
+      "note": "n1"
+     }
+    ],
+    "cards": [
+     {
+      "note": "n1",
+      "card": 1,
+      "phase": "review",
+      "scheduledDays": 5,
+      "lastReview": 1
+     }
+    ],
+    "marks": [
+     {
+      "lemma": "de:gehen",
+      "state": "stable",
+      "at": 1
+     }
+    ]
+   },
+   "expect": [
+    {
+     "text": "John",
+     "lemma": null,
+     "state": null,
+     "dot": false
+    },
+    {
+     "text": "ging",
+     "lemma": "de:gehen",
+     "state": "stable",
+     "dot": false
+    },
+    {
+     "text": "in",
+     "lemma": null,
+     "state": null,
+     "dot": true
+    },
+    {
+     "text": "die",
+     "lemma": null,
+     "state": null,
+     "dot": true
+    },
+    {
+     "text": "Häusern",
+     "lemma": "de:Haus",
+     "state": "memorizing",
+     "dot": false
+    }
+   ]
+  },
+  {
+   "name": "of a word's candidates, the learner's wins",
+   "net": "de",
+   "lines": [
+    "blicke"
+   ],
+   "data": {
+    "marks": [
+     {
+      "lemma": "de:blicken",
+      "state": "inreview",
+      "at": 1
+     }
+    ]
+   },
+   "expect": [
+    {
+     "text": "blicke",
+     "lemma": "de:blicken",
+     "state": "inreview",
+     "dot": false
+    }
+   ]
+  },
+  {
+   "name": "the learner's correction: a form that isn't this word's",
+   "net": "de",
+   "lines": [
+    "haus"
+   ],
+   "theirs": {
+    "forms": [
+     {
+      "form": "haus",
+      "lemma": "de:hausen",
+      "action": "remove"
+     }
+    ]
+   },
+   "data": {
+    "marks": [
+     {
+      "lemma": "de:hausen",
+      "state": "stable",
+      "at": 1
+     }
+    ]
+   },
+   "expect": [
+    {
+     "text": "haus",
+     "lemma": "de:Haus",
+     "state": null,
+     "dot": true
+    }
+   ]
+  },
+  {
+   "name": "the learner's own lemma",
+   "net": "de",
+   "lines": [
+    "Moin Leute"
+   ],
+   "theirs": {
+    "userLemmas": [
+     {
+      "lemma": "user:de:moin",
+      "headword": "moin",
+      "pos": "intj"
+     }
+    ]
+   },
+   "data": {
+    "marks": [
+     {
+      "lemma": "user:de:moin",
+      "state": "stable",
+      "at": 1
+     }
+    ]
+   },
+   "expect": [
+    {
+     "text": "Moin",
+     "lemma": "user:de:moin",
+     "state": "stable",
+     "dot": false
+    },
+    {
+     "text": "Leute",
+     "lemma": null,
+     "state": null,
+     "dot": true
+    }
+   ]
+  },
+  {
+   "name": "plain Arabic: the learner's homograph, with how sure",
+   "net": "ar",
+   "lines": [
+    "علم"
+   ],
+   "data": {
+    "marks": [
+     {
+      "lemma": "ar:عَلَّمَ",
+      "state": "memorizing",
+      "at": 1
+     }
+    ]
+   },
+   "expect": [
+    {
+     "text": "علم",
+     "lemma": "ar:عَلَّمَ",
+     "state": "memorizing",
+     "dot": false,
+     "sureBelow": 0.5
+    }
+   ]
+  },
+  {
+   "name": "vowelled Arabic: only the word it spells",
+   "net": "ar",
+   "lines": [
+    "عَلِمَ"
+   ],
+   "data": {
+    "marks": [
+     {
+      "lemma": "ar:عَلَّمَ",
+      "state": "memorizing",
+      "at": 1
+     }
+    ]
+   },
+   "expect": [
+    {
+     "text": "عَلِمَ",
+     "lemma": "ar:عَلِمَ",
+     "state": null,
+     "dot": true
+    }
+   ]
+  },
+  {
+   "name": "Arabic clitics",
+   "net": "ar",
+   "lines": [
+    "والكتاب"
+   ],
+   "data": {
+    "marks": [
+     {
+      "lemma": "ar:كِتَاب",
+      "state": "stable",
+      "at": 1
+     }
+    ]
+   },
+   "expect": [
+    {
+     "text": "والكتاب",
+     "lemma": "ar:كِتَاب",
+     "state": "stable",
+     "dot": false
+    }
+   ]
+  },
+  {
+   "name": "Romanian: a clitic joined to a verb by a hyphen is the verb (s-a, l-am, mi-a)",
+   "net": "ro",
+   "lines": [
+    "s-a l-am mi-a spus"
+   ],
+   "data": {
+    "marks": [
+     {
+      "lemma": "ro:avea",
+      "state": "stable",
+      "at": 1
+     }
+    ]
+   },
+   "expect": [
+    {
+     "text": "s-a",
+     "lemma": "ro:avea",
+     "state": "stable",
+     "dot": false
+    },
+    {
+     "text": "l-am",
+     "lemma": "ro:avea",
+     "state": "stable",
+     "dot": false
+    },
+    {
+     "text": "mi-a",
+     "lemma": "ro:avea",
+     "state": "stable",
+     "dot": false
+    },
+    {
+     "text": "spus",
+     "lemma": "ro:spune",
+     "state": null,
+     "dot": true
+    }
+   ]
+  }
+ ]
+}
