@@ -34,6 +34,11 @@ resolve(['Ich ging in die Häusern'], { net: withLearner(german, { forms, userLe
 | `state` | `lemmaStates({ marks, links, cards })`: ignored always wins; a mark newer than the cards' last review wins; else the furthest stage among the linked notes' cards (suspended ones don't count). |
 | `line` | `lineWords(line)`: the words of a line and where they are. |
 | `resolve` | `resolve(lines, { net, states })`, and `withLearner(net, { forms, userLemmas })`: the learner's corrections and own words over the lexicon. |
+| `languages` | Kelma's language names (and dialects) → lexicon codes (`lexiconCode('Arabic', 'Moroccan')` → `ary`); where nets are (`netUrl`: jsDelivr for browsers, `releaseNetUrl`: the GitHub release for servers). |
+| `lexicon` | `createLexicon({ version, bytesOf })`: each net loaded once on first use, a dialect's with its base behind it; the bytes come from wherever the app keeps them. |
+| `ops` | A learner's operations applied to their tables exactly as KelmaSync applies them (`applyOperation`, `operationError`; the shared `ops` fixture). |
+| `tables` | `createWordTables({ load, save, cards, links })`: the tables kept by the app itself (the extension without Kelma), with KelmaSync's cursor and changes; cards from KelmaConnect or AnkiConnect, links from a card field's word. |
+| `service` | `createWordsService(…)`: states, resolve, changes, explain and ops over a learner's data. The Immersion API runs it over KelmaSync; the extension without Kelma over its own tables. `serviceRequest(service, who)` answers `/user/words/*` in the app itself, so `createWordsClient` works the same either way. |
 | `client` (`@kelma/words/client`) | For apps that only show words: `createWordsClient({ request, language })` keeps what the Immersion API's `/user/words/*` said (states, `resolve`, `changes`) and answers lookups (`stateOf`, `legacyStateOf`, `dotOf`, `info`); `set` shows the learner's action at once; `ops` writes. It works nothing out. |
 
 Lemma ids: `<language>:<headword>` (Arabic script: the vowelled headword), with `:<part of
@@ -43,7 +48,8 @@ speech>` when two lemmas share a headword (`ar:أَنَّ:conj`); a learner's ow
 ## Fixtures
 
 `tests/fixtures/*.json` are the cases every implementation must answer the same way (keys,
-spellings, stages, states, resolve with small nets). `npm test` runs them and the unit tests.
+spellings, stages, states, resolve with small nets, operations). `npm test` runs them and the unit
+tests; KelmaSync runs `ops.json` through its API (`TestWordsOperationsFixture`).
 
 ## Licence
 

@@ -1,0 +1,184 @@
+// The words worked out by the app itself (the extension without Kelma): its own tables (the same
+// operations as KelmaSync's), the shared service, and @kelma/words' client over it.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { gzipSync } from 'node:zlib'
+import {
+  operationError, applyOperation, emptyTables, tablesData, createWordTables, createWordsService, serviceRequest, createLexicon,
+  createWordsClient, loadNet, lexiconCode, netUrl, releaseNetUrl, mergeWordData
+} from '../src/index.mjs'
+
+const fixture = (name) => JSON.parse(readFileSync(new URL(`fixtures/${name}.json`, import.meta.url), 'utf8'))
+const nets = fixture('nets')
+
+test('operations (the shared fixture: KelmaSync applies them the same)', () => {
+  for (const { name, ops, applied, expect } of fixture('ops').cases) {
+    const tables = emptyTables()
+    let clock = 0
+    assert.deepEqual(ops.map((op) => applyOperation(tables, op, ++clock)), applied, name)
+    const live = tablesData(tables)
+    for (const [table, rows] of Object.entries(expect)) assert.deepEqual(live[table], rows, `${name}: ${table}`)
+  }
+})
+
+test('operations KelmaSync would refuse are refused (the same rules)', async () => {
+  assert.equal(operationError({ op: 'mark', lemma: 'de:Haus', state: 'stable', at: 1 }), '')
+  assert.match(operationError({ op: 'mark', lemma: 'de:Haus', state: 'known', at: 1 }), /state/)
+  assert.match(operationError({ op: 'link', lemma: 'de:Haus', note: 'n', how: 'card', at: 1 }), /how/)
+  assert.match(operationError({ op: 'addLemma', lemma: 'de:geil', headword: 'geil' }), /user:/)
+  assert.match(operationError({ op: 'setMeaning', lemma: 'de:Haus', meaning: 'x', source: 'ai' }), /source/)
+  assert.match(operationError({ op: 'mark', lemma: ' ', state: 'stable', at: 1 }), /lemma/)
+  assert.match(operationError({ op: 'explode', lemma: 'de:Haus' }), /unknown/)
+  const setup = localSetup()
+  const answer = await setup.request('POST', '/user/words/ops', { language: 'German', operations: [{ id: 'bad', op: 'mark', lemma: 'de:Haus', state: 'known', at: 1 }] })
+  assert.deepEqual(answer.results, [{ id: 'bad', applied: false, error: 'mark needs a state and at' }])
+})
+
+test('lexicon codes and where nets are', () => {
+  assert.equal(lexiconCode('German'), 'de')
+  assert.equal(lexiconCode('Spanish (Mexico)'), 'es')
+  assert.equal(lexiconCode('Arabic', 'Moroccan'), 'ary')
+  assert.equal(lexiconCode('Darija'), 'ary')
+  assert.equal(lexiconCode('ar', 'Darija'), 'ary')
+  assert.equal(lexiconCode('Arabic'), 'ar')
+  assert.equal(lexiconCode('de'), 'de')
+  assert.equal(lexiconCode('Japanese'), '')
+  assert.equal(netUrl('de', 'v1'), 'https://cdn.jsdelivr.net/gh/jdmc43/kelma-lexicon@nets-v1/de.json.gz')
+  assert.equal(releaseNetUrl('de', 'v1'), 'https://github.com/jdmc43/kelma-lexicon/releases/download/v1/de.json.gz')
+})
+
+// A lexicon over the fixture nets (gzipped, as the CDN serves them); counts the downloads.
+function fixtureLexicon() {
+  const downloads = []
+  const byCode = { de: nets.de || Object.values(nets)[0] }
+  const lexicon = createLexicon({
+    version: 'test',
+    bytesOf: async (code) => {
+      downloads.push(code)
+      if (!byCode[code]) throw new Error(`no net ${code}`)
+      return gzipSync(JSON.stringify(byCode[code]))
+    }
+  })
+  return { lexicon, downloads }
+}
+
+test('the lexicon: a net downloaded once (gunzipped by the platform), none for a language without one', async () => {
+  const { lexicon, downloads } = fixtureLexicon()
+  const [a, b] = await Promise.all([lexicon.forLanguage('German'), lexicon.forLanguage('German')])
+  assert.equal(a.code, 'de')
+  assert.equal(a.net, b.net)
+  assert.deepEqual(downloads, ['de'])
+  assert.ok(a.net.lookup('Häusern').length || a.net.lookup('Haus').length)
+  assert.equal(await lexicon.forLanguage('Japanese'), null)
+  assert.equal(lexicon.has('Japanese'), false)
+  await assert.rejects(lexicon.forLanguage('French'))
+  await assert.rejects(lexicon.forLanguage('French'), 'a failed download is tried again')
+  assert.deepEqual(downloads, ['de', 'fr', 'fr'])
+})
+
+// The extension without Kelma: tables in "storage", cards from "KelmaConnect".
+function localSetup({ cards = [], fieldLinks = [] } = {}) {
+  const storage = new Map()
+  const state = { cards, fieldLinks, saves: 0 }
+  let time = 1_000
+  const tables = createWordTables({
+    load: async (code) => storage.get(code) || null,
+    save: async (code, stored) => { state.saves++; storage.set(code, JSON.parse(JSON.stringify(stored))) },
+    cards: async () => state.cards,
+    links: async () => state.fieldLinks,
+    now: () => time
+  })
+  const { lexicon } = fixtureLexicon()
+  const service = createWordsService({ forLanguage: lexicon.forLanguage, ...tables.serviceParts(), version: 'test' })
+  const request = serviceRequest(service, null)
+  return { storage, state, tables, service, request, advance: (ms) => { time += ms } }
+}
+
+test('the client over the local service: marks, links to cards, a review after a mark, changes', async () => {
+  const net = loadNet(nets.de || Object.values(nets)[0])
+  const someWord = (net.formsOf?.('Haus') || [])[0]?.form || 'Haus'
+  const setup = localSetup()
+  const words = createWordsClient({ request: setup.request, language: 'German' })
+  assert.equal(await words.start(), true, 'a language with a net: on')
+  await words.resolve(['Das Haus ist alt', someWord])
+  assert.equal(words.stateOf('Haus'), null)
+  assert.equal(words.dotOf('Haus'), true)
+
+  // A mark (the learner pressed 4): saved in storage, the word and its forms show it.
+  const lemma = words.info('Haus').lemma
+  await words.ops([{ id: 'a', op: 'mark', lemma, state: 'stable', at: 5_000 }])
+  assert.equal(words.stateOf('Haus'), 'stable')
+  assert.equal(words.stateOf(someWord), 'stable')
+  assert.equal(setup.storage.get('de').tables.marks[lemma].state, 'stable')
+
+  // A card made for it (linked), reviewed later than the mark: the card's stage wins after a refresh.
+  setup.advance(10)
+  await words.ops([{ id: 'b', op: 'link', lemma, note: '77', how: 'card-maker', at: 6_000 }])
+  setup.state.cards = [{ note: '77', card: 1, phase: 'learning', scheduledDays: 0, suspended: false, lastReview: 7_000 }]
+  await words.refresh()
+  assert.equal(words.stateOf('Haus'), 'inreview', 'the review is newer than the mark')
+
+  // Suspended: it doesn't count (the mark again).
+  setup.state.cards = [{ ...setup.state.cards[0], suspended: true }]
+  await words.refresh()
+  assert.equal(words.stateOf('Haus'), 'stable')
+
+  // The card deleted in Kelma Review: its lemma is reported, the mark stands.
+  setup.state.cards = []
+  const before = words.cursor
+  await words.refresh()
+  assert.notEqual(words.cursor, before)
+  assert.equal(words.stateOf('Haus'), 'stable')
+})
+
+test('a card field\'s word (KelmaConnect, AnkiConnect) links without being stored; changes follow it', async () => {
+  const setup = localSetup()
+  const words = createWordsClient({ request: setup.request, language: 'German' })
+  await words.start()
+  await words.resolve(['Haus'])
+  const lemma = words.info('Haus').lemma
+  setup.state.fieldLinks = [{ lemma, note: '9' }]
+  setup.state.cards = [{ note: '9', card: 3, phase: 'review', scheduledDays: 40, suspended: false, lastReview: 100 }]
+  await words.refresh()
+  assert.equal(words.stateOf('Haus'), 'stable')
+  assert.equal(Object.keys(setup.storage.get('de')?.tables?.links || {}).length, 0, 'not stored')
+  setup.state.fieldLinks = []
+  await words.refresh()
+  assert.equal(words.stateOf('Haus'), null, 'the field changed: no longer linked')
+})
+
+test('the learner\'s own word and corrections: the client resolves again', async () => {
+  const setup = localSetup()
+  const words = createWordsClient({ request: setup.request, language: 'German' })
+  await words.start()
+  await words.resolve(['geil gehste'])
+  assert.equal(words.info('geil').candidates.length, 0)
+  // Another view (the inspector) adds the learner's own lemma and a form, through the same service.
+  await setup.request('POST', '/user/words/ops', { language: 'German', operations: [
+    { id: 'l', op: 'addLemma', lemma: 'user:de:geil', headword: 'geil' },
+    { id: 'm', op: 'mark', lemma: 'user:de:geil', state: 'memorizing', at: 1 }
+  ] })
+  await words.refresh()
+  assert.equal(words.info('geil').lemma, 'user:de:geil')
+  assert.equal(words.stateOf('geil'), 'memorizing')
+  assert.equal(words.dotOf('geil'), false)
+})
+
+test('a language without a net: off (the app keeps its old path)', async () => {
+  const setup = localSetup()
+  const words = createWordsClient({ request: setup.request, language: 'Japanese' })
+  assert.equal(await words.start(), false)
+})
+
+test('stored tables are read back (the panel opened again)', async () => {
+  const setup = localSetup()
+  await setup.request('POST', '/user/words/ops', { language: 'German', operations: [{ id: 'x', op: 'mark', lemma: 'de:Haus', state: 'ignored', at: 1 }] })
+  setup.tables.close()
+  const words = createWordsClient({ request: setup.request, language: 'German' })
+  await words.start()
+  assert.equal(words.stateOfLemma('de:Haus'), 'ignored')
+  const changes = await setup.tables.changesSince('de', '0')
+  assert.equal(changes.marks.length, 1)
+  assert.deepEqual(mergeWordData({ marks: [] }, changes).marks.map((row) => row.lemma), ['de:Haus'])
+})

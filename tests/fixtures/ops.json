@@ -1,0 +1,66 @@
+{ "about": "operations applied in order (as KelmaSync's POST /v2/words/ops) → whether each applied, and the live tables after", "cases": [
+  { "name": "a later mark wins; an older mark and an older unmark change nothing; the same at applies",
+    "ops": [
+      { "op": "mark", "lemma": "de:Haus", "state": "inreview", "at": 200 },
+      { "op": "mark", "lemma": "de:Haus", "state": "stable", "at": 100 },
+      { "op": "unmark", "lemma": "de:Haus", "at": 150 },
+      { "op": "mark", "lemma": "de:Haus", "state": "memorizing", "at": 200 }
+    ],
+    "applied": [true, false, false, true],
+    "expect": { "marks": [{ "lemma": "de:Haus", "state": "memorizing", "at": 200 }] } },
+  { "name": "an unmark at or after the mark removes it; a mark after that brings it back",
+    "ops": [
+      { "op": "mark", "lemma": "de:Katze", "state": "ignored", "at": 100 },
+      { "op": "unmark", "lemma": "de:Katze", "at": 100 },
+      { "op": "unmark", "lemma": "de:Katze", "at": 300 },
+      { "op": "mark", "lemma": "de:Katze", "state": "stable", "at": 50 },
+      { "op": "mark", "lemma": "de:Katze", "state": "stable", "at": 400 }
+    ],
+    "applied": [true, true, false, false, true],
+    "expect": { "marks": [{ "lemma": "de:Katze", "state": "stable", "at": 400 }] } },
+  { "name": "links: the same link again changes nothing, another how does; unlink",
+    "ops": [
+      { "op": "link", "lemma": "de:gehen", "note": "n1", "how": "card-maker", "at": 10 },
+      { "op": "link", "lemma": "de:gehen", "note": "n1", "how": "card-maker", "at": 20 },
+      { "op": "link", "lemma": "de:gehen", "note": "n1", "how": "linker", "at": 30 },
+      { "op": "link", "lemma": "de:gehen", "note": "n2", "how": "card-maker", "at": 40 },
+      { "op": "unlink", "lemma": "de:gehen", "note": "n2" },
+      { "op": "unlink", "lemma": "de:gehen", "note": "n2" }
+    ],
+    "applied": [true, false, true, true, true, false],
+    "expect": { "links": [{ "lemma": "de:gehen", "note": "n1", "how": "linker", "at": 30 }] } },
+  { "name": "form corrections: add, the same again, remove replaces add, clear",
+    "ops": [
+      { "op": "addForm", "lemma": "de:gehen", "form": "gehste" },
+      { "op": "addForm", "lemma": "de:gehen", "form": "gehste" },
+      { "op": "removeForm", "lemma": "de:gehen", "form": "ging" },
+      { "op": "addForm", "lemma": "de:Gang", "form": "ging" },
+      { "op": "clearForm", "lemma": "de:Gang", "form": "ging" },
+      { "op": "clearForm", "lemma": "de:Gang", "form": "ging" }
+    ],
+    "applied": [true, false, true, true, true, false],
+    "expect": { "forms": [{ "form": "gehste", "lemma": "de:gehen", "action": "add" }, { "form": "ging", "lemma": "de:gehen", "action": "remove" }] } },
+  { "name": "own lemmas: added, replaced, removed",
+    "ops": [
+      { "op": "addLemma", "lemma": "user:de:geil", "headword": "geil", "pos": "adj", "forms": ["geile"] },
+      { "op": "addLemma", "lemma": "user:de:geil", "headword": "geil", "pos": "adj", "forms": ["geile", "geiler"] },
+      { "op": "addLemma", "lemma": "user:de:krass", "headword": "krass" },
+      { "op": "removeLemma", "lemma": "user:de:krass" },
+      { "op": "removeLemma", "lemma": "user:de:krass" }
+    ],
+    "applied": [true, true, true, true, false],
+    "expect": { "userLemmas": [{ "lemma": "user:de:geil", "headword": "geil", "pos": "adj", "forms": ["geile", "geiler"] }] } },
+  { "name": "meanings: the learner's is never replaced by Kelma's; cleared, Kelma's may come back",
+    "ops": [
+      { "op": "setMeaning", "lemma": "de:Haus", "meaning": "house", "source": "kelma" },
+      { "op": "setMeaning", "lemma": "de:Haus", "meaning": "home", "source": "you" },
+      { "op": "setMeaning", "lemma": "de:Haus", "meaning": "house", "source": "kelma" },
+      { "op": "setMeaning", "lemma": "de:Haus", "meaning": "my home", "source": "you" },
+      { "op": "clearMeaning", "lemma": "de:Katze" },
+      { "op": "setMeaning", "lemma": "de:Katze", "meaning": "cat", "source": "you" },
+      { "op": "clearMeaning", "lemma": "de:Katze" },
+      { "op": "setMeaning", "lemma": "de:Katze", "meaning": "cat", "source": "kelma" }
+    ],
+    "applied": [true, true, false, true, false, true, true, true],
+    "expect": { "meanings": [{ "lemma": "de:Haus", "meaning": "my home", "source": "you" }, { "lemma": "de:Katze", "meaning": "cat", "source": "kelma" }] } }
+] }
