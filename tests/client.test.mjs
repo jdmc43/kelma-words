@@ -34,6 +34,8 @@ test('a word shows its first candidate with a state; changes and operations upda
   assert.equal(words.stateOf('Häusern'), 'memorizing')
   assert.equal(words.legacyStateOf('Häusern'), 'young')
   assert.equal(words.stateOf('häusern'), 'memorizing', 'found case-insensitively')
+  await words.resolve(['المُفَضَّل'])
+  assert.equal(words.has('المفضل'), true, 'found without its Arabic marks')
   assert.equal(words.dotOf('Katze'), true)
   assert.equal(words.dotOf('John'), false, 'names get no dot')
   assert.equal(words.stateOf('blicke'), null)

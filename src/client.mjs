@@ -13,8 +13,12 @@
 export const LEGACY_STATES = Object.freeze({ unreviewed: 'new', inreview: 'learning', memorizing: 'young', stable: 'mature', ignored: 'ignore' })
 export const STAGE_OF_LEGACY = Object.freeze({ new: 'unreviewed', learning: 'inreview', young: 'memorizing', mature: 'stable', known: 'stable', ignore: 'ignored' })
 
+import { stripArabicMarks } from './keys.mjs'
+
 const RESOLVE_LINES = 2000
 const lookupKey = (text) => String(text ?? '').normalize('NFC').trim().toLowerCase()
+// Apps often key a word without Arabic's optional marks (Kelma's word keys): found that way too.
+const plainKey = (text) => stripArabicMarks(lookupKey(text))
 
 /**
  * @param {object} input
@@ -42,7 +46,7 @@ export function createWordsClient({ request, language, dialect = '' }) {
   }
 
   function entry(text) {
-    return words.get(text) || words.get(lookupKey(text)) || null
+    return words.get(text) || words.get(lookupKey(text)) || words.get(plainKey(text)) || null
   }
 
   function info(text) {
@@ -84,6 +88,7 @@ export function createWordsClient({ request, language, dialect = '' }) {
           const value = { lemma: word.lemma, name: Boolean(word.name), candidates: word.candidates || [] }
           words.set(word.text, value)
           if (!words.has(lookupKey(word.text))) words.set(lookupKey(word.text), value)
+          if (!words.has(plainKey(word.text))) words.set(plainKey(word.text), value)
         }
       }
       notify()
