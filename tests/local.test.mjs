@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import {
-  operationError, applyOperation, emptyTables, tablesData, createWordTables, createWordsService, serviceRequest, createLexicon,
+  operationError, applyOperation, emptyTables, tablesData, createWordTables, createWordsService, serviceRequest, createLexicon, NET_MEMORY_FACTOR,
   createWordsClient, loadNet, lexiconCode, netUrl, releaseNetUrl, mergeWordData
 } from '../src/index.mjs'
 
@@ -217,6 +217,34 @@ test('stored tables are read back (the panel opened again)', async () => {
   const changes = await setup.tables.changesSince('de', '0')
   assert.equal(changes.marks.length, 1)
   assert.deepEqual(mergeWordData({ marks: [] }, changes).marks.map((row) => row.lemma), ['de:Haus'])
+})
+
+test('the lexicon with a memory budget: the nets used longest ago are let go, and loaded again when needed', async () => {
+  const requested = []
+  const netOf = (code) => ({ language: code, rules: {}, tags: [''], lemmas: [[`${code}word`, 'noun', 5, [[`${code}words`, [0]]], 'w']] })
+  const size = (code) => JSON.stringify(netOf(code)).length * NET_MEMORY_FACTOR
+  const lexicon = createLexicon({
+    version: 'test',
+    // Room for two nets of this size.
+    budget: size('de') * 2.5,
+    bytesOf: async (code) => {
+      requested.push(code)
+      return gzipSync(JSON.stringify(netOf(code)))
+    }
+  })
+  const german = await lexicon.forCode('de')
+  await lexicon.forCode('fr')
+  await lexicon.forCode('de')
+  assert.deepEqual(lexicon.loadedCodes(), ['fr', 'de'], 'the most recently used last')
+  await lexicon.forCode('es')
+  assert.deepEqual(lexicon.loadedCodes(), ['de', 'es'], 'French, used longest ago, is let go')
+  assert.equal(await lexicon.forCode('de'), german, 'German stayed')
+  assert.ok((await lexicon.forCode('fr')).lookup('frwords').length, 'French loaded again')
+  assert.deepEqual(requested, ['de', 'fr', 'es', 'fr'])
+  // A dialect and its base are both kept while one is in use, even past the budget.
+  const darija = await lexicon.forCode('ary')
+  assert.ok(darija.lookup('arwords').length, 'the base behind the dialect')
+  assert.deepEqual(lexicon.loadedCodes(), ['ary', 'ar'])
 })
 
 test('the lexicon\'s romanizer: rules alone where they read the script, with the net where they need one', async () => {

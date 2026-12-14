@@ -1,6 +1,6 @@
 {
   "name": "@kelma/words",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": "Kelma's word rules: word keys, Arabic spellings, the lexicon loader, card stages, a learner's word states, the words of a line and their state, romanization.",
   "type": "module",
   "license": "Apache-2.0",
