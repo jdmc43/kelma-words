@@ -58,8 +58,10 @@ test('a word shows its first candidate with a state; changes and operations upda
   assert.equal(words.has('Fenster'), true)
 })
 
-test('a learner not on the new model yet', async () => {
-  const words = createWordsClient({ request: async () => ({ enabled: false, states: {} }), language: 'Japanese' })
-  assert.equal(await words.start(), false)
-  assert.equal(words.enabled, false)
+test('a learner not on the new model yet, or an answer that doesn\'t say: the old path', async () => {
+  for (const answer of [{ enabled: false, states: {} }, {}, { states: { 'de:x': 'stable' } }, null]) {
+    const words = createWordsClient({ request: async () => answer, language: 'German' })
+    assert.equal(await words.start(), false, JSON.stringify(answer))
+    assert.equal(words.enabled, false)
+  }
 })
