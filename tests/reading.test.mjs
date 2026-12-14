@@ -33,10 +33,23 @@ test('the segmenter: counted words over rare ones, an unknown katakana word whol
   assert.deepEqual(segment('東京, Tokyo!').map((part) => [part.text, part.word]), [['東', true], ['京', true], [', ', false], ['Tokyo', true], ['!', false]])
 })
 
+test('a word that is no lemma\'s is split by as often as it is said (net.counts): さん, not さ ん', () => {
+  const ja = net('ja', { unspaced: true }, [['さ', 'particle', 50000, [], 'w'], ['ん', 'particle', 130000, [], 'w']], { roman: {}, words: ['さん'], counts: { さん: 60000 } })
+  assert.equal(romanizeText('ピーターさん', 'ja', ja).line, 'pītā san')
+  const without = net('ja', { unspaced: true }, [['さ', 'particle', 50000, [], 'w'], ['ん', 'particle', 130000, [], 'w']], { roman: {}, words: ['さん'] })
+  assert.equal(romanizeText('ピーターさん', 'ja', without).line, 'pītā sa n', 'without its count: rarer than two frequent words')
+})
+
 test('Japanese: a dictionary\'s reading for kanji, the rules for kana, the particles as said', () => {
   const ja = net('ja', { unspaced: true }, [['私', 'pron', 500, [], 'w'], ['学生', 'noun', 100, [], 'w']], { roman: { 私: 'watashi', 学生: 'gakusei' }, words: ['です', 'さん', 'こんにちは'] })
   assert.equal(romanizeText('私は学生です。', 'ja', ja).line, 'watashi wa gakusei desu.')
   assert.equal(romanizeText('ピーターさん、こんにちは。', 'ja', ja).line, 'pītā san, konnichiwa.')
+  const verbs = net('ja', { unspaced: true }, [['読む', 'verb', 500, [['読み', [0]]], 'w']], { roman: { 読み: 'yomi' }, words: ['ました'], counts: { ました: 500 }, joins: ['ました'] })
+  assert.equal(romanizeText('本を読みました。', 'ja', verbs).line, '本 o yomimashita.', 'an ending joined to its verb')
+  assert.equal(romanizeWord('読みました', 'ja', verbs), 'yomimashita')
+  const phrase = net('ja', { unspaced: true }, [['大丈夫です', 'phrase', 900, [], 'w'], ['大丈夫', 'adj', 500, [], 'w']], { roman: { 大丈夫: 'daijōbu' }, words: ['です'] })
+  assert.equal(romanizeText('大丈夫ですか', 'ja', phrase).line, 'daijōbu desu ka', 'a word without a reading split into words with one')
+  assert.deepEqual(phrase.segment('大丈夫ですか').filter((part) => part.word).map((part) => part.text), ['大丈夫です', 'か'], 'the words themselves: the net\'s')
 })
 
 test('Arabic: the likeliest word\'s vowelled spelling, a one-letter proclitic with it; Darija: its own Latin spelling', () => {
