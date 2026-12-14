@@ -76,6 +76,8 @@ test('Hebrew, Persian, Urdu: keys without points and with their own letters; the
   const fa = net('fa', { persian: true }, [['نمی', 'particle', 10, [], 'w']], { roman: { نمی: 'nemi' } })
   assert.equal(romanizeWord('نمي', 'fa', fa), 'nemi', 'Arabic\'s ي read as Persian\'s ی')
   assert.equal(romanizeText('نمي؟', 'fa', fa).line, 'nemi?')
+  const zwnj = net('fa', { persian: true }, [], { roman: { نمیدونم: 'nemidunam' } })
+  assert.equal(romanizeText('نمی\u200cدونم چی', 'fa', zwnj).line, 'nemidunam چی', 'a zero-width non-joiner inside a word: one word')
 })
 
 test('Thai: ๆ says its word twice', () => {
