@@ -162,6 +162,15 @@ test('a card field\'s word the lexicon lacks: its own lemma (not stored), with t
   assert.equal(Object.keys(setup.storage.get('de')?.tables?.userLemmas || {}).length, 0, 'not stored')
 })
 
+test('a note just linked: its cards read at once (not the ones read a moment ago)', async () => {
+  let rows = []
+  const tables = createWordTables({ load: async () => null, save: async () => {}, cards: async () => rows, now: () => 1 })
+  await tables.data('de')
+  rows = [{ note: '42', card: 1, phase: 'new', scheduledDays: 0, suspended: false }]
+  await tables.sendOps([{ id: '1', language: 'de', op: 'link', lemma: 'de:Haus', note: '42', how: 'card-maker', at: 1 }])
+  assert.equal((await tables.data('de')).cards.length, 1)
+})
+
 test('the cards asked for: the notes the stored links point to', async () => {
   const setup = localSetup()
   const asked = []

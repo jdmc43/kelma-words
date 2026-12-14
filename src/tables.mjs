@@ -131,7 +131,10 @@ export function createWordTables({ load, save, cards = async () => [], links = a
       const entry = await opened(code)
       for (const op of list) {
         const error = operationError(op)
-        results.push(error ? { id: op.id, applied: false, error } : { id: op.id, applied: applyOperation(entry.tables, op, tick()) })
+        const applied = !error && applyOperation(entry.tables, op, tick())
+        results.push(error ? { id: op.id, applied: false, error } : { id: op.id, applied })
+        // A note linked: its cards are read on the next read (not the ones read a moment ago).
+        if (applied && op.op === 'link') entry.cardsReadAt = null
       }
       await save(code, { tables: entry.tables, clock })
     }
