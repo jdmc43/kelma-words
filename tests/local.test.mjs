@@ -238,3 +238,23 @@ test('the lexicon\'s romanizer: rules alone where they read the script, with the
   assert.deepEqual(requested, ['zh'])
   assert.equal(await lexicon.romanizer('German'), null)
 })
+
+test('a resolved line\'s parts: its words as the API split them (a language written without spaces)', async () => {
+  const lines = []
+  const request = async (method, path, body) => {
+    if (path.startsWith('/user/words/states')) return { enabled: true, states: {} }
+    lines.push(...body.lines)
+    return { words: [
+      { line: 0, text: '我们', start: 0, end: 2, lemma: 'zh:我们', candidates: [] },
+      { line: 0, text: '今天', start: 2, end: 4, lemma: 'zh:今天', candidates: [] },
+      { line: 1, text: 'Haus', start: 4, end: 8, lemma: 'de:Haus', candidates: [] }
+    ] }
+  }
+  const words = createWordsClient({ request, language: 'Chinese' })
+  await words.start()
+  await words.resolve(['我们今天！', 'Das Haus'])
+  assert.deepEqual(words.partsOf('我们今天！'), [{ text: '我们', word: true }, { text: '今天', word: true }, { text: '！', word: false }])
+  assert.deepEqual(words.partsOf('Das Haus'), [{ text: 'Das ', word: false }, { text: 'Haus', word: true }])
+  assert.equal(words.partsOf('not resolved'), null)
+  assert.equal(words.has('我们'), true)
+})
