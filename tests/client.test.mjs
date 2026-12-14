@@ -52,8 +52,9 @@ test('a word shows its first candidate with a state; changes and operations upda
   assert.equal(words.stateOf('Katze'), 'ignored')
   assert.ok(renders >= 4)
 
+  const before = api.calls.filter((call) => call === 'POST /user/words/resolve').length
   await words.ensure(['Fenster', 'Häusern'])
-  assert.equal(api.calls.filter((call) => call === 'POST /user/words/resolve').length, 2, 'only the missing word is resolved')
+  assert.equal(api.calls.filter((call) => call === 'POST /user/words/resolve').length, before + 1, 'only the missing word is resolved, once')
   assert.equal(words.has('Fenster'), true)
 })
 
