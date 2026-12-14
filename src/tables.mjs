@@ -15,7 +15,7 @@ const cardKey = (card) => [card.phase, card.scheduledDays, Boolean(card.suspende
  * @param {(code: string) => Promise<object|null>} input.load the stored tables of a language (null: none yet)
  * @param {(code: string, stored: object) => Promise<void>} input.save
  * @param {(code: string, notes: string[]) => Promise<object[]>} [input.cards] the cards of the notes the learner's words link to (notes: the stored links'; the app adds its own, e.g. a word field's)
- * @param {(code: string) => Promise<object[]>} [input.links] links worked out outside the tables (a card field's word): { lemma, note, how }, and
+ * @param {(code: string) => Promise<object[]>} [input.links] links worked out outside the tables (a card field's word), asked right after cards: { lemma, note, how }, and
  *   { lemma: 'user:…', note, headword } for a word the lexicon lacks (its own lemma, not stored either)
  * @param {() => number} [input.now]
  * @param {number} [input.cardsFreshMs] cards read this recently are used again (changes() reads them, then data())
@@ -52,7 +52,9 @@ export function createWordTables({ load, save, cards = async () => [], links = a
   }
   async function readCardsNow(code, entry) {
     const notes = [...new Set(Object.values(entry.tables.links || {}).filter((link) => !link.deleted).map((link) => link.note))]
-    const [rows, derived] = await Promise.all([cards(code, notes), links(code)])
+    // (links after cards: an app works them out from the cards it just read.)
+    const rows = await cards(code, notes)
+    const derived = await links(code)
     entry.cardsReadAt = now()
     const seen = new Set()
     for (const row of rows || []) {
