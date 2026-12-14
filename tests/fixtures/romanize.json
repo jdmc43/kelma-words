@@ -1,75 +1,770 @@
 {
-  "about": "romanize(text, language): a word in a non-Latin script in Latin letters (src/romanize.mjs). ru BGN/PCGN, uk the national system (2010), el ELOT 743, ar ALA-LC letters from the vowel marks (null without them), ary the Darija chat alphabet as the Darija Open Dataset writes it. Shared with Kelma Review's port.",
+  "about": "romanize(text, language): a word in a non-Latin script in Latin letters (src/romanize.mjs). ru BGN/PCGN, uk the national system (2010), el ELOT 743, ar ALA-LC letters from the vowel marks (null without them), ary the Darija chat alphabet as the Darija Open Dataset writes it; ko the Revised Romanization, hi mr ne bn ta te Wiktionary/ISO 15919 letters (Hindi's silent a dropped), grc the scholarly romanization, ja kana modified Hepburn, bg sr mk be kk ka hy their national systems. Shared with Kelma Review's port.",
   "cases": [
-    { "language": "ru", "text": "читать", "roman": "chitatʹ" },
-    { "language": "ru", "text": "чита́ю", "roman": "chitáyu" },
-    { "language": "ru", "text": "до́ма", "roman": "dóma" },
-    { "language": "ru", "text": "ёлка", "roman": "yolka" },
-    { "language": "ru", "text": "моё", "roman": "moyo" },
-    { "language": "ru", "text": "Его", "roman": "Yego" },
-    { "language": "ru", "text": "съесть", "roman": "sʺyestʹ" },
-    { "language": "ru", "text": "объём", "roman": "obʺyom" },
-    { "language": "ru", "text": "щи", "roman": "shchi" },
-    { "language": "ru", "text": "Россия", "roman": "Rossiya" },
-    { "language": "ru", "text": "ЖУК", "roman": "ZHUK" },
-    { "language": "ru", "text": "новый", "roman": "novyy" },
-    { "language": "ru", "text": "лѣсъ", "roman": "lěsʺ" },
-    { "language": "uk", "text": "Україна", "roman": "Ukraina" },
-    { "language": "uk", "text": "Київ", "roman": "Kyiv" },
-    { "language": "uk", "text": "Згорани", "roman": "Zghorany" },
-    { "language": "uk", "text": "Юрій", "roman": "Yurii" },
-    { "language": "uk", "text": "Яготин", "roman": "Yahotyn" },
-    { "language": "uk", "text": "Їжакевич", "roman": "Yizhakevych" },
-    { "language": "uk", "text": "Олексій", "roman": "Oleksii" },
-    { "language": "uk", "text": "щастя", "roman": "shchastia" },
-    { "language": "uk", "text": "м'ясо", "roman": "miaso" },
-    { "language": "uk", "text": "глибо́ко", "roman": "hlybóko" },
-    { "language": "el", "text": "καλημέρα", "roman": "kaliméra" },
-    { "language": "el", "text": "Ευρώπη", "roman": "Evrópi" },
-    { "language": "el", "text": "αυτό", "roman": "aftó" },
-    { "language": "el", "text": "αύριο", "roman": "ávrio" },
-    { "language": "el", "text": "μπαμπάς", "roman": "bampás" },
-    { "language": "el", "text": "ντομάτα", "roman": "domáta" },
-    { "language": "el", "text": "Αγγλία", "roman": "Anglía" },
-    { "language": "el", "text": "εγκαίρως", "roman": "enkaíros" },
-    { "language": "el", "text": "ούζο", "roman": "oúzo" },
-    { "language": "el", "text": "θάλασσα", "roman": "thálassa" },
-    { "language": "el", "text": "ψυχή", "roman": "psychí" },
-    { "language": "el", "text": "Έλλη", "roman": "Élli" },
-    { "language": "ar", "text": "كِتَاب", "roman": "kitāb" },
-    { "language": "ar", "text": "كِتَابٌ", "roman": "kitābun" },
-    { "language": "ar", "text": "كِتَابًا", "roman": "kitāban" },
-    { "language": "ar", "text": "الْكِتَابُ", "roman": "al-kitābu" },
-    { "language": "ar", "text": "الشَّمْسُ", "roman": "ash-shamsu" },
-    { "language": "ar", "text": "الْأَشْيَاءُ", "roman": "al-ashyāʾu" },
-    { "language": "ar", "text": "مَدْرَسَة", "roman": "madrasa" },
-    { "language": "ar", "text": "مَدْرَسَةٌ", "roman": "madrasatun" },
-    { "language": "ar", "text": "هٰذَا", "roman": "hādhā" },
-    { "language": "ar", "text": "أَكْتُبُ", "roman": "aktubu" },
-    { "language": "ar", "text": "كَتَبَتْ", "roman": "katabat" },
-    { "language": "ar", "text": "مَكْتُوب", "roman": "maktūb" },
-    { "language": "ar", "text": "بَيْت", "roman": "bayt" },
-    { "language": "ar", "text": "سُورَة", "roman": "sūra" },
-    { "language": "ar", "text": "سُؤَال", "roman": "suʾāl" },
-    { "language": "ar", "text": "قُوَّة", "roman": "quwwa" },
-    { "language": "ar", "text": "مَاء", "roman": "māʾ" },
-    { "language": "ar", "text": "إِبْن", "roman": "ibn" },
-    { "language": "ar", "text": "عَيْن", "roman": "ʿayn" },
-    { "language": "ar", "text": "ظَهْر", "roman": "ẓahr" },
-    { "language": "ar", "text": "خُبْز", "roman": "khubz" },
-    { "language": "ar", "text": "كتاب", "roman": null },
-    { "language": "ary", "text": "كليت", "roman": "klit" },
-    { "language": "ary", "text": "كلات", "roman": "klat" },
-    { "language": "ary", "text": "كلينا", "roman": "klina" },
-    { "language": "ary", "text": "شرب", "roman": "chrb" },
-    { "language": "ary", "text": "عيا", "roman": "3ya" },
-    { "language": "ary", "text": "ديور", "roman": "dyour" },
-    { "language": "ary", "text": "مشى", "roman": "mcha" },
-    { "language": "ary", "text": "الدار", "roman": "ddar" },
-    { "language": "ary", "text": "الكتاب", "roman": "lktab" },
-    { "language": "ary", "text": "قَالْ", "roman": "9al" },
-    { "language": "ary", "text": "يقول", "roman": "y9oul" },
-    { "language": "ary", "text": "ݣال", "roman": "gal" },
-    { "language": "de", "text": "Haus", "roman": null }
+    {
+      "language": "ru",
+      "text": "читать",
+      "roman": "chitatʹ"
+    },
+    {
+      "language": "ru",
+      "text": "чита́ю",
+      "roman": "chitáyu"
+    },
+    {
+      "language": "ru",
+      "text": "до́ма",
+      "roman": "dóma"
+    },
+    {
+      "language": "ru",
+      "text": "ёлка",
+      "roman": "yolka"
+    },
+    {
+      "language": "ru",
+      "text": "моё",
+      "roman": "moyo"
+    },
+    {
+      "language": "ru",
+      "text": "Его",
+      "roman": "Yego"
+    },
+    {
+      "language": "ru",
+      "text": "съесть",
+      "roman": "sʺyestʹ"
+    },
+    {
+      "language": "ru",
+      "text": "объём",
+      "roman": "obʺyom"
+    },
+    {
+      "language": "ru",
+      "text": "щи",
+      "roman": "shchi"
+    },
+    {
+      "language": "ru",
+      "text": "Россия",
+      "roman": "Rossiya"
+    },
+    {
+      "language": "ru",
+      "text": "ЖУК",
+      "roman": "ZHUK"
+    },
+    {
+      "language": "ru",
+      "text": "новый",
+      "roman": "novyy"
+    },
+    {
+      "language": "ru",
+      "text": "лѣсъ",
+      "roman": "lěsʺ"
+    },
+    {
+      "language": "uk",
+      "text": "Україна",
+      "roman": "Ukraina"
+    },
+    {
+      "language": "uk",
+      "text": "Київ",
+      "roman": "Kyiv"
+    },
+    {
+      "language": "uk",
+      "text": "Згорани",
+      "roman": "Zghorany"
+    },
+    {
+      "language": "uk",
+      "text": "Юрій",
+      "roman": "Yurii"
+    },
+    {
+      "language": "uk",
+      "text": "Яготин",
+      "roman": "Yahotyn"
+    },
+    {
+      "language": "uk",
+      "text": "Їжакевич",
+      "roman": "Yizhakevych"
+    },
+    {
+      "language": "uk",
+      "text": "Олексій",
+      "roman": "Oleksii"
+    },
+    {
+      "language": "uk",
+      "text": "щастя",
+      "roman": "shchastia"
+    },
+    {
+      "language": "uk",
+      "text": "м'ясо",
+      "roman": "miaso"
+    },
+    {
+      "language": "uk",
+      "text": "глибо́ко",
+      "roman": "hlybóko"
+    },
+    {
+      "language": "el",
+      "text": "καλημέρα",
+      "roman": "kaliméra"
+    },
+    {
+      "language": "el",
+      "text": "Ευρώπη",
+      "roman": "Evrópi"
+    },
+    {
+      "language": "el",
+      "text": "αυτό",
+      "roman": "aftó"
+    },
+    {
+      "language": "el",
+      "text": "αύριο",
+      "roman": "ávrio"
+    },
+    {
+      "language": "el",
+      "text": "μπαμπάς",
+      "roman": "bampás"
+    },
+    {
+      "language": "el",
+      "text": "ντομάτα",
+      "roman": "domáta"
+    },
+    {
+      "language": "el",
+      "text": "Αγγλία",
+      "roman": "Anglía"
+    },
+    {
+      "language": "el",
+      "text": "εγκαίρως",
+      "roman": "enkaíros"
+    },
+    {
+      "language": "el",
+      "text": "ούζο",
+      "roman": "oúzo"
+    },
+    {
+      "language": "el",
+      "text": "θάλασσα",
+      "roman": "thálassa"
+    },
+    {
+      "language": "el",
+      "text": "ψυχή",
+      "roman": "psychí"
+    },
+    {
+      "language": "el",
+      "text": "Έλλη",
+      "roman": "Élli"
+    },
+    {
+      "language": "ar",
+      "text": "كِتَاب",
+      "roman": "kitāb"
+    },
+    {
+      "language": "ar",
+      "text": "كِتَابٌ",
+      "roman": "kitābun"
+    },
+    {
+      "language": "ar",
+      "text": "كِتَابًا",
+      "roman": "kitāban"
+    },
+    {
+      "language": "ar",
+      "text": "الْكِتَابُ",
+      "roman": "al-kitābu"
+    },
+    {
+      "language": "ar",
+      "text": "الشَّمْسُ",
+      "roman": "ash-shamsu"
+    },
+    {
+      "language": "ar",
+      "text": "الْأَشْيَاءُ",
+      "roman": "al-ashyāʾu"
+    },
+    {
+      "language": "ar",
+      "text": "مَدْرَسَة",
+      "roman": "madrasa"
+    },
+    {
+      "language": "ar",
+      "text": "مَدْرَسَةٌ",
+      "roman": "madrasatun"
+    },
+    {
+      "language": "ar",
+      "text": "هٰذَا",
+      "roman": "hādhā"
+    },
+    {
+      "language": "ar",
+      "text": "أَكْتُبُ",
+      "roman": "aktubu"
+    },
+    {
+      "language": "ar",
+      "text": "كَتَبَتْ",
+      "roman": "katabat"
+    },
+    {
+      "language": "ar",
+      "text": "مَكْتُوب",
+      "roman": "maktūb"
+    },
+    {
+      "language": "ar",
+      "text": "بَيْت",
+      "roman": "bayt"
+    },
+    {
+      "language": "ar",
+      "text": "سُورَة",
+      "roman": "sūra"
+    },
+    {
+      "language": "ar",
+      "text": "سُؤَال",
+      "roman": "suʾāl"
+    },
+    {
+      "language": "ar",
+      "text": "قُوَّة",
+      "roman": "quwwa"
+    },
+    {
+      "language": "ar",
+      "text": "مَاء",
+      "roman": "māʾ"
+    },
+    {
+      "language": "ar",
+      "text": "إِبْن",
+      "roman": "ibn"
+    },
+    {
+      "language": "ar",
+      "text": "عَيْن",
+      "roman": "ʿayn"
+    },
+    {
+      "language": "ar",
+      "text": "ظَهْر",
+      "roman": "ẓahr"
+    },
+    {
+      "language": "ar",
+      "text": "خُبْز",
+      "roman": "khubz"
+    },
+    {
+      "language": "ar",
+      "text": "كتاب",
+      "roman": null
+    },
+    {
+      "language": "ary",
+      "text": "كليت",
+      "roman": "klit"
+    },
+    {
+      "language": "ary",
+      "text": "كلات",
+      "roman": "klat"
+    },
+    {
+      "language": "ary",
+      "text": "كلينا",
+      "roman": "klina"
+    },
+    {
+      "language": "ary",
+      "text": "شرب",
+      "roman": "chrb"
+    },
+    {
+      "language": "ary",
+      "text": "عيا",
+      "roman": "3ya"
+    },
+    {
+      "language": "ary",
+      "text": "ديور",
+      "roman": "dyour"
+    },
+    {
+      "language": "ary",
+      "text": "مشى",
+      "roman": "mcha"
+    },
+    {
+      "language": "ary",
+      "text": "الدار",
+      "roman": "ddar"
+    },
+    {
+      "language": "ary",
+      "text": "الكتاب",
+      "roman": "lktab"
+    },
+    {
+      "language": "ary",
+      "text": "قَالْ",
+      "roman": "9al"
+    },
+    {
+      "language": "ary",
+      "text": "يقول",
+      "roman": "y9oul"
+    },
+    {
+      "language": "ary",
+      "text": "ݣال",
+      "roman": "gal"
+    },
+    {
+      "language": "ko",
+      "text": "한국어",
+      "roman": "hangugeo"
+    },
+    {
+      "language": "ko",
+      "text": "서울",
+      "roman": "seoul"
+    },
+    {
+      "language": "ko",
+      "text": "신라",
+      "roman": "silla"
+    },
+    {
+      "language": "ko",
+      "text": "종로",
+      "roman": "jongno"
+    },
+    {
+      "language": "ko",
+      "text": "왕십리",
+      "roman": "wangsimni"
+    },
+    {
+      "language": "ko",
+      "text": "좋고",
+      "roman": "joko"
+    },
+    {
+      "language": "ko",
+      "text": "좋아",
+      "roman": "joa"
+    },
+    {
+      "language": "ko",
+      "text": "국물",
+      "roman": "gungmul"
+    },
+    {
+      "language": "ko",
+      "text": "감사합니다",
+      "roman": "gamsahamnida"
+    },
+    {
+      "language": "ko",
+      "text": "안녕하세요",
+      "roman": "annyeonghaseyo"
+    },
+    {
+      "language": "ko",
+      "text": "독립",
+      "roman": "dongnip"
+    },
+    {
+      "language": "ko",
+      "text": "맛있어요",
+      "roman": "masisseoyo"
+    },
+    {
+      "language": "ko",
+      "text": "없어",
+      "roman": "eopseo"
+    },
+    {
+      "language": "ko",
+      "text": "읽다",
+      "roman": "ikda"
+    },
+    {
+      "language": "ko",
+      "text": "설날",
+      "roman": "seollal"
+    },
+    {
+      "language": "ko",
+      "text": "사랑해",
+      "roman": "saranghae"
+    },
+    {
+      "language": "hi",
+      "text": "नमस्ते",
+      "roman": "namaste"
+    },
+    {
+      "language": "hi",
+      "text": "कमल",
+      "roman": "kamal"
+    },
+    {
+      "language": "hi",
+      "text": "हिन्दी",
+      "roman": "hindī"
+    },
+    {
+      "language": "hi",
+      "text": "हिंदी",
+      "roman": "hindī"
+    },
+    {
+      "language": "hi",
+      "text": "भारत",
+      "roman": "bhārat"
+    },
+    {
+      "language": "hi",
+      "text": "किताब",
+      "roman": "kitāb"
+    },
+    {
+      "language": "hi",
+      "text": "समझना",
+      "roman": "samajhnā"
+    },
+    {
+      "language": "hi",
+      "text": "कमला",
+      "roman": "kamlā"
+    },
+    {
+      "language": "hi",
+      "text": "बोलना",
+      "roman": "bolnā"
+    },
+    {
+      "language": "hi",
+      "text": "सत्य",
+      "roman": "satya"
+    },
+    {
+      "language": "hi",
+      "text": "ज़िंदगी",
+      "roman": "zindagī"
+    },
+    {
+      "language": "hi",
+      "text": "हाँ",
+      "roman": "hā̃"
+    },
+    {
+      "language": "mr",
+      "text": "मराठी",
+      "roman": "marāṭhī"
+    },
+    {
+      "language": "ne",
+      "text": "नेपाल",
+      "roman": "nepāl"
+    },
+    {
+      "language": "bn",
+      "text": "আমি",
+      "roman": "ami"
+    },
+    {
+      "language": "bn",
+      "text": "বাংলা",
+      "roman": "baṅla"
+    },
+    {
+      "language": "bn",
+      "text": "ভালো",
+      "roman": "bhalo"
+    },
+    {
+      "language": "bn",
+      "text": "কেমন",
+      "roman": "kemon"
+    },
+    {
+      "language": "ta",
+      "text": "வணக்கம்",
+      "roman": "vaṇakkam"
+    },
+    {
+      "language": "ta",
+      "text": "தமிழ்",
+      "roman": "tamiḻ"
+    },
+    {
+      "language": "ta",
+      "text": "நன்றி",
+      "roman": "naṉṟi"
+    },
+    {
+      "language": "te",
+      "text": "తెలుగు",
+      "roman": "telugu"
+    },
+    {
+      "language": "te",
+      "text": "నమస్కారం",
+      "roman": "namaskāraṁ"
+    },
+    {
+      "language": "grc",
+      "text": "ἄνθρωπος",
+      "roman": "ánthrōpos"
+    },
+    {
+      "language": "grc",
+      "text": "λόγος",
+      "roman": "lógos"
+    },
+    {
+      "language": "grc",
+      "text": "ἡμέρα",
+      "roman": "hēméra"
+    },
+    {
+      "language": "grc",
+      "text": "Ἑλλάς",
+      "roman": "Hellás"
+    },
+    {
+      "language": "grc",
+      "text": "οὐρανός",
+      "roman": "ouranós"
+    },
+    {
+      "language": "grc",
+      "text": "ῥήτωρ",
+      "roman": "rhḗtōr"
+    },
+    {
+      "language": "grc",
+      "text": "ψυχή",
+      "roman": "psykhḗ"
+    },
+    {
+      "language": "grc",
+      "text": "θεοῦ",
+      "roman": "theoû"
+    },
+    {
+      "language": "grc",
+      "text": "ἄγγελος",
+      "roman": "ángelos"
+    },
+    {
+      "language": "grc",
+      "text": "εὐχαριστῶ",
+      "roman": "eukharistô"
+    },
+    {
+      "language": "ja",
+      "text": "とうきょう",
+      "roman": "tōkyō"
+    },
+    {
+      "language": "ja",
+      "text": "がっこう",
+      "roman": "gakkō"
+    },
+    {
+      "language": "ja",
+      "text": "しんぶん",
+      "roman": "shinbun"
+    },
+    {
+      "language": "ja",
+      "text": "きんえん",
+      "roman": "kin'en"
+    },
+    {
+      "language": "ja",
+      "text": "コーヒー",
+      "roman": "kōhī"
+    },
+    {
+      "language": "ja",
+      "text": "ちゃ",
+      "roman": "cha"
+    },
+    {
+      "language": "ja",
+      "text": "じゅう",
+      "roman": "jū"
+    },
+    {
+      "language": "ja",
+      "text": "パーティー",
+      "roman": "pātī"
+    },
+    {
+      "language": "ja",
+      "text": "フォーク",
+      "roman": "fōku"
+    },
+    {
+      "language": "ja",
+      "text": "かわいい",
+      "roman": "kawaii"
+    },
+    {
+      "language": "ja",
+      "text": "おおきい",
+      "roman": "ōkii"
+    },
+    {
+      "language": "ja",
+      "text": "東京",
+      "roman": null
+    },
+    {
+      "language": "bg",
+      "text": "България",
+      "roman": "Balgariya"
+    },
+    {
+      "language": "bg",
+      "text": "още",
+      "roman": "oshte"
+    },
+    {
+      "language": "sr",
+      "text": "Београд",
+      "roman": "Beograd"
+    },
+    {
+      "language": "sr",
+      "text": "ћерка",
+      "roman": "ćerka"
+    },
+    {
+      "language": "sr",
+      "text": "љубав",
+      "roman": "ljubav"
+    },
+    {
+      "language": "mk",
+      "text": "Македонија",
+      "roman": "Makedonija"
+    },
+    {
+      "language": "mk",
+      "text": "ѓаволот",
+      "roman": "gjavolot"
+    },
+    {
+      "language": "kk",
+      "text": "Қазақстан",
+      "roman": "Qazaqstan"
+    },
+    {
+      "language": "ka",
+      "text": "საქართველო",
+      "roman": "sakartvelo"
+    },
+    {
+      "language": "hy",
+      "text": "Հայաստան",
+      "roman": "Hayastan"
+    },
+    {
+      "language": "hy",
+      "text": "Երևան",
+      "roman": "Yerevan"
+    },
+    {
+      "language": "be",
+      "text": "дзякуй",
+      "roman": "dzyakuy"
+    },
+    {
+      "language": "ja",
+      "text": "ウェブ",
+      "roman": "webu"
+    },
+    {
+      "language": "ja",
+      "text": "チェック",
+      "roman": "chekku"
+    },
+    {
+      "language": "ja",
+      "text": "ヴァイオリン",
+      "roman": "vaiorin"
+    },
+    {
+      "language": "ja",
+      "text": "ティー",
+      "roman": "tī"
+    },
+    {
+      "language": "ja",
+      "text": "は",
+      "roman": "wa"
+    },
+    {
+      "language": "ka",
+      "text": "პური",
+      "roman": "pʼuri"
+    },
+    {
+      "language": "hy",
+      "text": "թուղթ",
+      "roman": "tʻughtʻ"
+    },
+    {
+      "language": "kk",
+      "text": "Алматы",
+      "roman": "Almaty"
+    },
+    {
+      "language": "bg",
+      "text": "ябълка",
+      "roman": "yabalka"
+    },
+    {
+      "language": "ko",
+      "text": "좋네요",
+      "roman": "jonneyo"
+    },
+    {
+      "language": "de",
+      "text": "Haus",
+      "roman": null
+    }
   ]
 }

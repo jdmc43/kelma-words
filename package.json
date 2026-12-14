@@ -1,7 +1,7 @@
 {
   "name": "@kelma/words",
-  "version": "0.4.0",
-  "description": "Kelma's word rules: word keys, Arabic spellings, the lexicon loader, card stages, a learner's word states, the words of a line and their state.",
+  "version": "0.5.0",
+  "description": "Kelma's word rules: word keys, Arabic spellings, the lexicon loader, card stages, a learner's word states, the words of a line and their state, romanization.",
   "type": "module",
   "license": "Apache-2.0",
   "repository": "github:jdmc43/kelma-words",
@@ -9,7 +9,8 @@
     ".": "./src/index.mjs",
     "./node": "./src/node.mjs",
     "./client": "./src/client.mjs",
-    "./romanize": "./src/romanize.mjs"
+    "./romanize": "./src/romanize.mjs",
+    "./reading": "./src/reading.mjs"
   },
   "files": [
     "src",

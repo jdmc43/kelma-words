@@ -46,7 +46,7 @@ test('lexicon codes and where nets are', () => {
   assert.equal(lexiconCode('ar', 'Darija'), 'ary')
   assert.equal(lexiconCode('Arabic'), 'ar')
   assert.equal(lexiconCode('de'), 'de')
-  assert.equal(lexiconCode('Japanese'), '')
+  assert.equal(lexiconCode('Turkish'), '')
   assert.equal(netUrl('de', 'v1'), 'https://cdn.jsdelivr.net/gh/jdmc43/kelma-lexicon@nets-v1/de.json.gz')
   assert.equal(releaseNetUrl('de', 'v1'), 'https://github.com/jdmc43/kelma-lexicon/releases/download/v1/de.json.gz')
 })
@@ -73,8 +73,8 @@ test('the lexicon: a net downloaded once (gunzipped by the platform), none for a
   assert.equal(a.net, b.net)
   assert.deepEqual(downloads, ['de'])
   assert.ok(a.net.lookup('Häusern').length || a.net.lookup('Haus').length)
-  assert.equal(await lexicon.forLanguage('Japanese'), null)
-  assert.equal(lexicon.has('Japanese'), false)
+  assert.equal(await lexicon.forLanguage('Turkish'), null)
+  assert.equal(lexicon.has('Turkish'), false)
   await assert.rejects(lexicon.forLanguage('French'))
   await assert.rejects(lexicon.forLanguage('French'), 'a failed download is tried again')
   assert.deepEqual(downloads, ['de', 'fr', 'fr'])
@@ -203,7 +203,7 @@ test('the learner\'s own word and corrections: the client resolves again', async
 
 test('a language without a net: off (the app keeps its old path)', async () => {
   const setup = localSetup()
-  const words = createWordsClient({ request: setup.request, language: 'Japanese' })
+  const words = createWordsClient({ request: setup.request, language: 'Turkish' })
   assert.equal(await words.start(), false)
 })
 
@@ -217,4 +217,24 @@ test('stored tables are read back (the panel opened again)', async () => {
   const changes = await setup.tables.changesSince('de', '0')
   assert.equal(changes.marks.length, 1)
   assert.deepEqual(mergeWordData({ marks: [] }, changes).marks.map((row) => row.lemma), ['de:Haus'])
+})
+
+test('the lexicon\'s romanizer: rules alone where they read the script, with the net where they need one', async () => {
+  const requested = []
+  const lexicon = createLexicon({
+    version: 'test',
+    bytesOf: async (code) => {
+      requested.push(code)
+      return gzipSync(JSON.stringify({ language: code, rules: { unspaced: true }, tags: [''], lemmas: [['我们', '', 5, [], 'c']], roman: { 我们: 'wǒmen' } }))
+    }
+  })
+  const korean = await lexicon.romanizer('Korean')
+  assert.equal(korean.word('서울'), 'seoul')
+  assert.deepEqual(requested, [], 'Korean: no net')
+  const chinese = await lexicon.romanizer('Chinese')
+  assert.equal(chinese.word('我们'), 'wǒmen')
+  assert.deepEqual(chinese.words(['我们', 'x']), { 我们: 'wǒmen' })
+  assert.equal(chinese.text('我们！').line, 'wǒmen!')
+  assert.deepEqual(requested, ['zh'])
+  assert.equal(await lexicon.romanizer('German'), null)
 })
