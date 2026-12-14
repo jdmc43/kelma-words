@@ -1,0 +1,14 @@
+{ "about": "compareSpellings(a, b) → 'different' | 'conflict' | 'exact' | 'compatible' | 'plain'", "cases": [
+  { "a": "عَلِمَ", "b": "عَلَّمَ", "result": "conflict", "why": "a shadda on one side, the other marked that letter" },
+  { "a": "أَنْ", "b": "أَنَّ", "result": "conflict", "why": "the last letter's shadda counts" },
+  { "a": "إن", "b": "أَنْ", "result": "conflict", "why": "two hamza seats" },
+  { "a": "عِلْم", "b": "عَلَم", "result": "conflict", "why": "different vowels" },
+  { "a": "كَتَبَ", "b": "كَتَّبَ", "result": "conflict" },
+  { "a": "كِتَابٌ", "b": "كِتَاب", "result": "exact", "why": "the last letter's vowels don't count" },
+  { "a": "شَرَّبَ", "b": "شرّب", "result": "compatible", "why": "Darija's partial marks" },
+  { "a": "شرب", "b": "شَرِبَ", "result": "plain" },
+  { "a": "شرّب", "b": "شرب", "result": "plain" },
+  { "a": "مدرسة", "b": "مدرسه", "result": "plain" },
+  { "a": "كتب", "b": "شرب", "result": "different" },
+  { "a": "كتاب", "b": "كتاب", "result": "exact" }
+] }

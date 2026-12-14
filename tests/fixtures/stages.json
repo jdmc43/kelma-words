@@ -1,0 +1,8 @@
+{ "about": "cardStage(schedule) → stage (Kelma Review's CardStages)", "cases": [
+  { "schedule": null, "stage": "unreviewed" },
+  { "schedule": { "phase": "new" }, "stage": "unreviewed" },
+  { "schedule": { "phase": "learning", "scheduledDays": 0 }, "stage": "inreview" },
+  { "schedule": { "phase": "relearning", "scheduledDays": 30 }, "stage": "inreview" },
+  { "schedule": { "phase": "review", "scheduledDays": 20 }, "stage": "memorizing" },
+  { "schedule": { "phase": "review", "scheduledDays": 21 }, "stage": "stable" }
+] }

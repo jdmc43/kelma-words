@@ -1,0 +1,14 @@
+{
+  "name": "@kelma/words",
+  "version": "0.1.0",
+  "description": "Kelma's word rules: word keys, Arabic spellings, the lexicon loader, card stages, a learner's word states, the words of a line and their state.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "repository": "github:jdmc43/kelma-words",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./node": "./src/node.mjs"
+  },
+  "files": ["src", "tests/fixtures", "LICENSE", "README.md"],
+  "scripts": { "test": "node --test tests/*.test.mjs" }
+}

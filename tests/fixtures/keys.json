@@ -1,0 +1,10 @@
+{ "about": "wordKey(word, rules) → key", "cases": [
+  { "word": "Häusern", "rules": {}, "key": "häusern" },
+  { "word": "المُفَضَّلة", "rules": { "arabic": true }, "key": "المفضله" },
+  { "word": "أنا", "rules": { "arabic": true }, "key": "انا" },
+  { "word": "إِلى", "rules": { "arabic": true }, "key": "الي" },
+  { "word": "соба́ка", "rules": { "stress": true }, "key": "собака" },
+  { "word": "aujourd’hui", "rules": {}, "key": "aujourd'hui" },
+  { "word": "ştiu", "rules": { "romanian": true }, "key": "știu" },
+  { "word": "  Straße ", "rules": {}, "key": "straße" }
+] }

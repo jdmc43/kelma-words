@@ -1,0 +1,18 @@
+{ "about": "small nets for resolve.json, in kelma-lemma-net v1",
+  "de": { "format": "kelma-lemma-net", "version": 1, "language": "de", "rules": {}, "tags": ["", "dative plural", "plural", "past", "imperative singular"],
+          "names": ["john"],
+          "lemmas": [
+            ["Haus", "noun", 900, [["Häusern", [1]], ["Häuser", [2]]], "w"],
+            ["hausen", "verb", 30, [["haus", [4]]], "w"],
+            ["gehen", "verb", 5000, [["ging", [3]]], "w"],
+            ["Blick", "noun", 300, [["Blicke", [2]]], "w"],
+            ["blicken", "verb", 100, [["blicke", [0]]], "w"]
+          ] },
+  "ar": { "format": "kelma-lemma-net", "version": 1, "language": "ar", "rules": { "arabic": true }, "tags": ["", "past first-person singular"],
+          "lemmas": [
+            ["علم", "verb", 600, [["عَلِمْتُ", [1]]], "w", "عَلِمَ"],
+            ["علم", "verb", 400, [["عَلَّمْتُ", [1]]], "w", "عَلَّمَ"],
+            ["علم", "noun", 300, [], "w", "عِلْم"],
+            ["كتاب", "noun", 900, [], "w", "كِتَاب"]
+          ] }
+}
