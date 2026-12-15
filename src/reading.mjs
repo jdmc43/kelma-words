@@ -96,10 +96,14 @@ export const readableBy = (language) => {
 export function romanizeWord(word, language, net = null) {
   const text = String(word ?? '').trim()
   if (!text || LATIN_ONLY.test(text)) return null
-  // Thai's ๆ: the word said twice (จริงๆ jing-jing).
+  // Thai's ๆ: the word before it said twice (จริงๆ jing-jing); in a run of several words, only the last one's.
   if (language === 'th' && text.length > 1 && text.endsWith('ๆ')) {
-    const once = romanizeWord(text.slice(0, -1), language, net)
-    return once ? `${once}-${once}` : null
+    const stem = text.slice(0, -1)
+    const words = net?.unspaced ? net.segment(stem, readableBy(language)).filter((part) => part.word).length : 1
+    if (words <= 1) {
+      const once = romanizeWord(stem, language, net)
+      return once ? `${once}-${once}` : null
+    }
   }
   if (net && READING_LANGUAGES.includes(language)) {
     const reading = net.romanOf(text) || (language === 'he' ? hebrewReading(text, net) : null)
@@ -108,7 +112,8 @@ export function romanizeWord(word, language, net = null) {
     if (net.unspaced) {
       const parts = net.segment(text, readableBy(language)).filter((part) => part.word)
       if (parts.length > 1) {
-        const romans = parts.map((part) => net.romanOf(part.text) || romanize(part.text, language))
+        const repeated = (part) => language === 'th' && part.text.length > 1 && part.text.endsWith('ๆ')
+        const romans = parts.map((part) => (repeated(part) ? romanizeWord(part.text, language, net) : net.romanOf(part.text) || romanize(part.text, language)))
         if (romans.every(Boolean)) return romans.reduce((line, roman, index) => line + (index && !net.joins?.(parts[index].text) ? ' ' : '') + roman, '')
       }
     }

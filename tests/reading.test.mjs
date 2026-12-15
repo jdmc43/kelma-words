@@ -83,6 +83,9 @@ test('Hebrew, Persian, Urdu: keys without points and with their own letters; the
 test('Thai: ๆ says its word twice', () => {
   const th = net('th', { unspaced: true }, [['จริง', 'adj', 10, [], 'w']], { roman: { จริง: 'jing' } })
   assert.equal(romanizeText('จริงๆ', 'th', th).line, 'jing-jing')
+  // A run of several words ending in ๆ (a whole line asked as one word): only the last word is said twice.
+  const run = net('th', { unspaced: true }, [['จริง', 'adj', 10, [], 'w'], ['มาก', 'adv', 20, [], 'w']], { roman: { จริง: 'jing', มาก: 'mâak' } })
+  assert.equal(romanizeWord('มากจริงๆ', 'th', run), 'mâak jing-jing')
 })
 
 test('without a net: the rules alone', () => {
