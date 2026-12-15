@@ -8,7 +8,7 @@
 // db: a synchronous SQLite connection with prepare(sql) → { all(...params), get(...params), run(...params) } and
 // exec(sql): node:sqlite's DatabaseSync and better-sqlite3 both are (node.mjs opens a file with node:sqlite).
 //
-// The tables: lemmas (a lemma by its index, id and key), forms (a lemma's forms in order), hits and folded (a key's
+// The tables: lemmas (a lemma by its index, id, key, and by frequency), forms (a lemma's forms in order), hits and folded (a key's
 // hits in order, as net.mjs's maps keep them), roman (readings), names, joins, words (a language written without
 // spaces: the splitter's dictionary, with whether the romanization rules read each word), meta.
 import { createNet, memoryIndex } from './net.mjs'
@@ -22,6 +22,7 @@ CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE lemmas (idx INTEGER PRIMARY KEY, word TEXT NOT NULL, key TEXT NOT NULL, pos TEXT NOT NULL, count INTEGER NOT NULL,
   sources TEXT NOT NULL, spelling TEXT NOT NULL, id TEXT NOT NULL UNIQUE);
 CREATE INDEX lemmas_key ON lemmas (key);
+CREATE INDEX lemmas_frequency ON lemmas (count DESC, idx);
 CREATE TABLE forms (lemma INTEGER NOT NULL, ord INTEGER NOT NULL, form TEXT NOT NULL, tags TEXT NOT NULL, PRIMARY KEY (lemma, ord)) WITHOUT ROWID;
 CREATE TABLE hits (key TEXT NOT NULL, ord INTEGER NOT NULL, lemma INTEGER NOT NULL, tags TEXT, reliability REAL NOT NULL, spellings TEXT,
   PRIMARY KEY (key, ord)) WITHOUT ROWID;
@@ -48,6 +49,8 @@ export function writeNetDb(json, db, { readable = null } = {}) {
   const index = memoryIndex(json)
   const { lemmas, exactMap, foldedMap, roman, names, joins, segmenterWords } = index.internals
   db.exec(SCHEMA)
+  // (Version 1 of the format: SQLite drivers that keep a schema version, Android's and iOS's, open it as it is.)
+  db.exec('PRAGMA user_version = 1')
   db.exec('BEGIN')
   try {
     const meta = db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)')
