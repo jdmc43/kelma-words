@@ -42,3 +42,5 @@ export const LEXICON_VERSION = 'v2026.12.14-6'
 export const netUrl = (code, version = LEXICON_VERSION, cdn = LEXICON_CDN) => `${cdn}@nets-${version}/${code}.json.gz`
 /** A net for servers (the GitHub release's asset). */
 export const releaseNetUrl = (code, version = LEXICON_VERSION, base = LEXICON_RELEASES) => `${base}/${version}/${code}.json.gz`
+/** A net's SQLite file in the release (gzipped; servers and Kelma Review open it instead of the JSON: netdb.mjs). */
+export const releaseDbUrl = (code, version = LEXICON_VERSION, base = LEXICON_RELEASES) => `${base}/${version}/${code}.sqlite.gz`

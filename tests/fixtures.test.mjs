@@ -2,7 +2,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { cardStage, compareSpellings, lemmaStates, loadNet, resolve, withLearner, wordKey } from '../src/index.mjs'
+import { cardStage, compareSpellings, lemmaStates, resolve, withLearner, wordKey } from '../src/index.mjs'
+import { loadNet } from './helpers/nets.mjs'
 
 const fixture = (name) => JSON.parse(readFileSync(new URL(`fixtures/${name}.json`, import.meta.url), 'utf8'))
 

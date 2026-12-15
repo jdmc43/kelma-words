@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { foldKey, wordKey } from '../src/keys.mjs'
-import { loadNet, withBase } from '../src/net.mjs'
+import { withBase } from '../src/net.mjs'
+import { loadNet } from './helpers/nets.mjs'
 
 const net = (language, lemmas, extra = {}) => loadNet({ format: 'kelma-lemma-net', version: 1, language, rules: {}, tags: ['', 'dative plural', 'plural', 'past', 'imperative'], lemmas, ...extra })
 

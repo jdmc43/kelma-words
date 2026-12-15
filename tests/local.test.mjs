@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import {
-  operationError, applyOperation, emptyTables, tablesData, createWordTables, createWordsService, serviceRequest, createLexicon, NET_MEMORY_FACTOR,
+  operationError, applyOperation, emptyTables, tablesData, createWordTables, createWordsService, serviceRequest, createLexicon, NET_MEMORY_FACTOR, openNetDb, writeNetDb,
   createWordsClient, loadNet, lexiconCode, netUrl, releaseNetUrl, mergeWordData
 } from '../src/index.mjs'
 
@@ -245,6 +245,27 @@ test('the lexicon with a memory budget: the nets used longest ago are let go, an
   const darija = await lexicon.forCode('ary')
   assert.ok(darija.lookup('arwords').length, 'the base behind the dialect')
   assert.deepEqual(lexicon.loadedCodes(), ['ary', 'ar'])
+})
+
+test('the lexicon over nets in databases (openNet): each opened once, with a dialect\'s base behind it', async () => {
+  const { DatabaseSync } = await import('node:sqlite')
+  const opened = []
+  const json = (code) => ({ language: code, rules: {}, tags: ['', 'plural'], lemmas: [[`${code}word`, 'noun', 5, [[`${code}words`, [1]]], 'w']] })
+  const lexicon = createLexicon({
+    version: 'test',
+    openNet: async (code) => {
+      opened.push(code)
+      const db = new DatabaseSync(':memory:')
+      writeNetDb(json(code), db)
+      return openNetDb(db)
+    }
+  })
+  const [a, b] = await Promise.all([lexicon.forCode('de'), lexicon.forCode('de')])
+  assert.equal(a, b)
+  assert.deepEqual(a.lookup('dewords')[0].tags, ['plural'])
+  const darija = await lexicon.forCode('ary')
+  assert.ok(darija.lookup('arwords').length, 'the base behind the dialect')
+  assert.deepEqual(opened, ['de', 'ary', 'ar'])
 })
 
 test('the lexicon\'s romanizer: rules alone where they read the script, with the net where they need one', async () => {

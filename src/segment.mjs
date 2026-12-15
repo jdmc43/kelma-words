@@ -12,27 +12,41 @@ const UNKNOWN_PENALTY = 12
 const KATAKANA = /^[\p{Script=Katakana}ー]+$/u
 const KATAKANA_CHAR = /[\p{Script=Katakana}ー]/u
 
+// The longest dictionary word a split looks for (in letters).
+export const LONGEST_WORD = 16
+
 /**
- * @param {Iterable<[string, number]>} words a dictionary: [key, count] (count 0: in the dictionary, never counted)
- * @param {(text: string) => string} keyOf the net's word key
+ * A dictionary for the splitter, in memory: { total, size, longest, counts(keys) }.
+ * @param {Iterable<[string, number]>} words [key, count] (count 0: in the dictionary, never counted)
  */
-export function createSegmenter(words, keyOf) {
+export function memoryDictionary(words) {
   const weights = new Map()
-  let total = 0
   let longest = 1
   for (const [key, count] of words) {
     if (!key) continue
     const length = [...key].length
-    if (length > longest) longest = Math.min(length, 16)
+    if (length > longest) longest = Math.min(length, LONGEST_WORD)
     if ((weights.get(key) ?? -1) < count) weights.set(key, count)
   }
+  let total = 0
   for (const count of weights.values()) total += count
-  const logTotal = Math.log(total + weights.size + 1)
-  // A word's cost: −log of its share; a dictionary word without a count costs as one counted once.
-  const cost = (key) => {
-    const count = weights.get(key)
-    return count === undefined ? null : logTotal - Math.log(count + 1)
+  return {
+    total,
+    size: weights.size,
+    longest,
+    counts: (keys) => new Map([...keys].filter((key) => weights.has(key)).map((key) => [key, weights.get(key)]))
   }
+}
+
+/**
+ * @param {Iterable<[string, number]> | { total: number, size: number, longest: number, counts: (keys: Set<string>) => Map<string, number> }} words
+ *   a dictionary: [key, count] pairs, or one that answers for a set of keys (a net in a database: netdb.mjs)
+ * @param {(text: string) => string} keyOf the net's word key
+ */
+export function createSegmenter(words, keyOf) {
+  const dictionary = typeof words?.counts === 'function' ? words : memoryDictionary(words)
+  const { longest } = dictionary
+  const logTotal = Math.log(dictionary.total + dictionary.size + 1)
 
   /** A run of unspaced letters as its likeliest words. */
   function splitRun(run) {
@@ -44,6 +58,20 @@ export function createSegmenter(words, keyOf) {
     // Where each katakana run starts: an unknown word in katakana is taken whole, however long.
     const runStart = new Array(n).fill(-1)
     for (let at = 0; at < n; at++) if (KATAKANA_CHAR.test(chars[at])) runStart[at] = at > 0 && runStart[at - 1] >= 0 ? runStart[at - 1] : at
+    // Every piece's count at once (one question for a dictionary in a database).
+    const keys = new Set()
+    for (let end = 1; end <= n; end++) {
+      for (let start = Math.max(0, end - longest); start < end; start++) keys.add(keyOf(chars.slice(start, end).join('')))
+      // (A katakana run longer than the longest word is tried whole too.)
+      const run = runStart[end - 1]
+      if (run >= 0 && run < end - longest) keys.add(keyOf(chars.slice(run, end).join('')))
+    }
+    const known = dictionary.counts(keys)
+    // A word's cost: −log of its share; a dictionary word without a count costs as one counted once.
+    const cost = (key) => {
+      const count = known.get(key)
+      return count === undefined ? null : logTotal - Math.log(count + 1)
+    }
     for (let end = 1; end <= n; end++) {
       const starts = []
       for (let start = Math.max(0, end - longest); start < end; start++) starts.push(start)

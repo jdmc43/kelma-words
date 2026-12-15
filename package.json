@@ -1,6 +1,6 @@
 {
   "name": "@kelma/words",
-  "version": "0.5.4",
+  "version": "0.6.0",
   "description": "Kelma's word rules: word keys, Arabic spellings, the lexicon loader, card stages, a learner's word states, the words of a line and their state, romanization.",
   "type": "module",
   "license": "Apache-2.0",
@@ -19,6 +19,6 @@
     "README.md"
   ],
   "scripts": {
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs && KELMA_NETS=db node --test tests/net.test.mjs tests/fixtures.test.mjs tests/reading.test.mjs"
   }
 }

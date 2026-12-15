@@ -87,7 +87,7 @@ function arabicReading(word, language, net) {
 // A word the rules read without the net (Japanese kana), for splitting a line into words that have a reading; one
 // function per language, so a net keeps one segmenter for it.
 const ruleReadable = new Map()
-const readableBy = (language) => {
+export const readableBy = (language) => {
   if (!ruleReadable.has(language)) ruleReadable.set(language, (key) => Boolean(romanize(key, language)))
   return ruleReadable.get(language)
 }

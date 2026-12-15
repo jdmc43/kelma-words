@@ -2,6 +2,8 @@
 // Kelma): each loaded once on first use and kept; a dialect's with its base language's behind it.
 // With a budget (bytes), the nets used longest ago are let go once the loaded ones would take more
 // memory than it, and loaded again when needed (a net takes about NET_MEMORY_FACTOR times its JSON).
+// A server opens each net from its SQLite file instead (openNet: netdb.mjs, node.mjs's openNetFile), which
+// keeps nothing but the words it looked up in memory.
 // Where the bytes come from is the app's: a file or the GitHub release on a server, jsDelivr and
 // the browser's cache in an extension.
 //
@@ -28,8 +30,9 @@ export const NET_MEMORY_FACTOR = 13
  * @param {(code: string) => Promise<Uint8Array>} input.bytesOf a net's gzipped bytes
  * @param {(bytes: Uint8Array) => Promise<string>|string} [input.gunzip]
  * @param {number} [input.budget] the memory the loaded nets may take, in bytes (estimated; none: every net is kept)
+ * @param {(code: string) => Promise<object>} [input.openNet] a language's own net from its database (instead of bytesOf)
  */
-export function createLexicon({ version, bytesOf, gunzip = gunzipText, budget = Infinity }) {
+export function createLexicon({ version, bytesOf, gunzip = gunzipText, budget = Infinity, openNet = null }) {
   // code → { loading, size }, the most recently used last.
   const loaded = new Map()
 
@@ -55,13 +58,16 @@ export function createLexicon({ version, bytesOf, gunzip = gunzipText, budget = 
       return entry.loading
     }
     entry = { size: 0, loading: null }
-    entry.loading = Promise.resolve(bytesOf(code)).then(async (bytes) => {
-      const text = await gunzip(bytes)
-      const net = loadNet(JSON.parse(text))
-      entry.size = text.length * NET_MEMORY_FACTOR
-      if (loaded.get(code) === entry) trim(keep)
-      return net
-    })
+    entry.loading = openNet
+      // (A net in a database takes next to no memory: kept open.)
+      ? Promise.resolve(openNet(code))
+      : Promise.resolve(bytesOf(code)).then(async (bytes) => {
+        const text = await gunzip(bytes)
+        const net = loadNet(JSON.parse(text))
+        entry.size = text.length * NET_MEMORY_FACTOR
+        if (loaded.get(code) === entry) trim(keep)
+        return net
+      })
     entry.loading.catch(() => {
       if (loaded.get(code) === entry) loaded.delete(code)
     })

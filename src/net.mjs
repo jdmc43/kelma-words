@@ -40,7 +40,17 @@ const round = (value) => Math.round(value * 100) / 100
 // Romanian's clitic pronouns, joined to a verb by a hyphen (s-a, l-am, mi-a, ți-am): the word is the verb.
 const ROMANIAN_CLITICS = new Set(['s', 'se', 'm', 'mă', 'ma', 'mi', 't', 'te', 'ți', 'ti', 'l', 'îl', 'il', 'le', 'i', 'îi', 'ii', 'v', 'vă', 'va', 'vi', 'n', 'ne', 'ni', 'o', 'și', 'si', 'lor', 'li'])
 
+/** A net from its JSON (the lexicon's .json.gz), held in memory. */
 export function loadNet(net) {
+  return createNet(memoryIndex(net))
+}
+
+/**
+ * A net's index in memory: what createNet reads (netdb.mjs keeps the same in a database). A lemma:
+ * { index, word, key, pos, count, sources, spelling, id }; a hit: { lemma, tags (null: the lemma itself),
+ * reliability, spellings (Arabic script) }.
+ */
+export function memoryIndex(net) {
   const rules = net.rules || {}
   const keyOf = (word) => wordKey(word, rules)
   const lemmas = net.lemmas.map(([word, pos, count, forms, sources, headword], index) => ({ index, word, key: keyOf(word), pos, count, forms, sources, spelling: headword || word }))
@@ -89,10 +99,63 @@ export function loadNet(net) {
       if (folded) put(folded, foldKey(key), lemma, tagIds, sources || 'w', form)
     }
   }
-  const direct = (key) => exact.get(key) || null
+  const roman = net.roman || null
+  const joined = new Set(net.joins || [])
+  const names = new Set(net.names || [])
+  // The splitter's dictionary for a language written without spaces: lemmas and forms by their lemma's count; the
+  // reading table's other words and net.words, words to split by alone, by net.counts, else as rare ones.
+  const segmenterWords = () => {
+    const words = []
+    for (const lemma of lemmas) {
+      words.push([lemma.key, lemma.count])
+      for (const [form] of lemma.forms) words.push([keyOf(form), lemma.count])
+    }
+    const counts = net.counts || {}
+    for (const key of Object.keys(roman || {})) words.push([key, counts[key] || 0])
+    for (const key of net.words || []) words.push([key, counts[key] || 0])
+    for (const [key, count] of Object.entries(counts)) words.push([key, count])
+    return words
+  }
+  // readable (romanization): only the words it can read, besides those the net reads.
+  const segmenters = new Map()
+  const segmenter = (readable) => {
+    if (!segmenters.has(readable)) {
+      const words = segmenterWords()
+      const kept = readable ? words.filter(([key]) => (roman && roman[key]) || readable(key)) : words
+      segmenters.set(readable, createSegmenter(kept, keyOf))
+    }
+    return segmenters.get(readable)
+  }
+  return {
+    language: net.language,
+    base: net.base || null,
+    rules,
+    tags: net.tags,
+    lemmaCount: lemmas.length,
+    exact: (key) => exact.get(key) || null,
+    folded: folded ? (key) => folded.get(key) || null : null,
+    lemmasWithKey: (key) => lemmas.filter((lemma) => lemma.key === key),
+    lemmaById: (id) => byId.get(id) || null,
+    formsOf: (lemma) => lemma.forms,
+    roman: (key) => (roman && roman[key]) || null,
+    isName: (key) => names.has(key),
+    isJoin: (key) => joined.has(key),
+    segmenter,
+    // (For netdb.mjs's writer.)
+    internals: { lemmas, exactMap: exact, foldedMap: folded, roman, names, joins: joined, segmenterWords }
+  }
+}
+
+/** A net's lookups over its index (memoryIndex, or netdb.mjs's in a database). */
+export function createNet(index) {
+  const net = index
+  const rules = index.rules
+  const keyOf = (word) => wordKey(word, rules)
+  const direct = (key) => index.exact(key)
+  const folded = index.folded ? { get: index.folded } : null
   const viaAlternate = (key) => {
     const alternate = alternateKey(key, rules)
-    return (alternate && exact.get(alternate)) || null
+    return (alternate && index.exact(alternate)) || null
   }
   // The word itself as a lemma first, then the lemmas it is a form of, most frequent first.
   // Confidence: the link's reliability × how it was found × (Arabic script) how its
@@ -158,14 +221,14 @@ export function loadNet(net) {
 
   function formsOf(word) {
     const key = keyOf(word)
-    return lemmas.filter((lemma) => lemma.key === key).flatMap((lemma) => lemma.forms.map(([form, tagIds]) => ({ form, tags: tagIds.map((id) => net.tags[id]).filter(Boolean) })))
+    return index.lemmasWithKey(key).flatMap((lemma) => index.formsOf(lemma).map(([form, tagIds]) => ({ form, tags: tagIds.map((id) => net.tags[id]).filter(Boolean) })))
   }
 
   /** A lemma by its id: { id, lemma, pos, spelling, count, forms: [{ form, tags }] }, or null. */
   function lemma(id) {
-    const found = byId.get(id)
+    const found = index.lemmaById(id)
     if (!found) return null
-    return { id, lemma: found.word, pos: found.pos, spelling: found.spelling, count: found.count, forms: found.forms.map(([form, tagIds]) => ({ form, tags: tagIds.map((tag) => net.tags[tag]).filter(Boolean) })) }
+    return { id, lemma: found.word, pos: found.pos, spelling: found.spelling, count: found.count, forms: index.formsOf(found).map(([form, tagIds]) => ({ form, tags: tagIds.map((tag) => net.tags[tag]).filter(Boolean) })) }
   }
 
   // Two spellings, one word? Arabic script compares their marks and hamza; a plain
@@ -194,39 +257,18 @@ export function loadNet(net) {
   }
 
   // Readings (Chinese, Japanese, Hebrew…: languages whose letters don't give the sound): key → romanization.
-  const roman = net.roman || null
-  const romanOf = (word) => (roman && roman[keyOf(word)]) || null
-  // A language written without spaces: its lines split by the net's words (lemmas and forms by their counts; the
-  // reading table's other words and net.words, words to split by alone, by net.counts, else as rare ones).
-  // readable (romanization): only the words it can read, so a word without a reading (大丈夫です) is split into
-  // words that have one (大丈夫 です).
-  const segmenters = new Map()
-  const segment = (text, readable = null) => {
-    if (!rules.unspaced) return spacedParts(text)
-    if (!segmenters.has(readable)) {
-      const words = []
-      for (const lemma of lemmas) {
-        words.push([lemma.key, lemma.count])
-        for (const [form] of lemma.forms) words.push([keyOf(form), lemma.count])
-      }
-      const counts = net.counts || {}
-      for (const key of Object.keys(roman || {})) words.push([key, counts[key] || 0])
-      for (const key of net.words || []) words.push([key, counts[key] || 0])
-      for (const [key, count] of Object.entries(counts)) words.push([key, count])
-      const kept = readable ? words.filter(([key]) => (roman && roman[key]) || readable(key)) : words
-      segmenters.set(readable, createSegmenter(kept, keyOf))
-    }
-    return segmenters.get(readable)(text)
-  }
+  const romanOf = (word) => index.roman(keyOf(word))
+  // A language written without spaces: its lines split by the net's words (the index's segmenter). readable
+  // (romanization): only the words it can read, so a word without a reading (大丈夫です) is split into words that
+  // have one (大丈夫 です).
+  const segment = (text, readable = null) => (rules.unspaced ? index.segmenter(readable)(text) : spacedParts(text))
 
-  const joined = new Set(net.joins || [])
-  const names = new Set(net.names || [])
   return {
-    language: net.language,
-    base: net.base || null,
-    lemmaCount: lemmas.length,
+    language: index.language,
+    base: index.base,
+    lemmaCount: index.lemmaCount,
     /** A frequent name (a person, a place, a brand): no word to learn. */
-    isName: (word) => names.has(keyOf(word)),
+    isName: (word) => index.isName(keyOf(word)),
     lookup,
     formsOf,
     lemma,
@@ -241,7 +283,7 @@ export function loadNet(net) {
     segment,
     unspaced: Boolean(rules.unspaced),
     /** An ending written joined to the word before it in Latin letters (Japanese ました: yomimashita). */
-    joins: (word) => joined.has(keyOf(word)),
+    joins: (word) => index.isJoin(keyOf(word)),
     /** The word's most likely lemma ('' when the net doesn't know it). */
     lemmaOf: (word) => lookup(word)[0]?.lemma || ''
   }

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { loadNet } from '../src/net.mjs'
+import { loadNet } from './helpers/nets.mjs'
 import { wordKey } from '../src/keys.mjs'
 import { createSegmenter } from '../src/segment.mjs'
 import { romanizeText, romanizeWord, romanizeWords, romanizationCode, READING_LANGUAGES, ROMAN_LANGUAGES } from '../src/reading.mjs'
