@@ -41,3 +41,19 @@ test('resolve', () => {
     })
   }
 })
+
+test('the fixture nets as databases (nets-db, for the ports) are this version\'s: the same answers as nets.json', async () => {
+  const { DatabaseSync } = await import('node:sqlite')
+  const { openNetDb } = await import('../src/netdb.mjs')
+  const { loadNet: memoryNet } = await import('../src/net.mjs')
+  const nets = JSON.parse(readFileSync(new URL('./fixtures/nets.json', import.meta.url), 'utf8'))
+  for (const [name, json] of Object.entries(nets)) {
+    if (!json?.lemmas) continue
+    const db = new DatabaseSync(new URL(`./fixtures/nets-db/${name}.sqlite`, import.meta.url).pathname, { readOnly: true })
+    const fromDb = openNetDb(db)
+    const inMemory = memoryNet(json)
+    for (const [word] of json.lemmas) assert.deepEqual(fromDb.lookup(word), inMemory.lookup(word), `${name}: ${word}`)
+    for (const row of json.lemmas) for (const [form] of row[3]) assert.deepEqual(fromDb.lookup(form), inMemory.lookup(form), `${name}: ${form}`)
+    db.close()
+  }
+})
