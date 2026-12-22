@@ -13,7 +13,7 @@
 // spaces: the splitter's dictionary, with whether the romanization rules read each word), meta.
 import { createNet, memoryIndex } from './net.mjs'
 import { createSegmenter, LONGEST_WORD } from './segment.mjs'
-import { wordKey } from './keys.mjs'
+import { folds, wordKey } from './keys.mjs'
 
 export const NET_DB_FORMAT = 'kelma-lemma-db/1'
 
@@ -169,7 +169,7 @@ export function dbIndex(db) {
     tags: JSON.parse(meta.tags),
     lemmaCount: Number(meta.lemma_count),
     exact: hitsIn('hits'),
-    folded: rules.fold ? hitsIn('folded') : null,
+    folded: folds(rules) ? hitsIn('folded') : null,
     lemmasWithKey: (key) => statement('SELECT * FROM lemmas WHERE key = ? ORDER BY idx').all(key).map(lemmaOf),
     lemmaById: (id) => {
       const row = statement('SELECT * FROM lemmas WHERE id = ?').get(id)

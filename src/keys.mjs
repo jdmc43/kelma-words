@@ -44,7 +44,22 @@ export function alternateKey(key, rules = {}) {
   return rules.stress && key.includes('ё') ? key.replace(/ё/g, 'е') : ''
 }
 
-/** A key without any diacritic, for text written without them (Romanian "asa" for "așa"). */
-export function foldKey(key) {
-  return String(key || '').normalize('NFD').replace(/\p{M}/gu, '').normalize('NFC')
+/** Whether a language's words are also looked up by a folded key. */
+export const folds = (rules = {}) => Boolean(rules.fold || rules.darija)
+
+/** A key without any diacritic, for text written without them (Romanian "asa" for "așa"); Darija's many spellings as one. */
+export function foldKey(key, rules = {}) {
+  const text = String(key || '')
+  if (rules.darija) return foldDarija(text)
+  return text.normalize('NFD').replace(/\p{M}/gu, '').normalize('NFC')
+}
+
+// Darija has no fixed spelling. In Arabic script the present's ka- is written كا or ك (كاتخرج, كتخرج), and "not" around the
+// verb joined (ماكانعرفش). In Latin letters: x, 5 and kh; sh and ch; 9 and q; 8 and h; ou, u, w and o; i and y; short e
+// written or not (katkhrej, katkhrj, katxrj); a letter doubled or not.
+function foldDarija(key) {
+  if (/\p{Script=Arabic}/u.test(key)) return key.replace(/^ما(?=\p{L}{3,}ش$)(.*)ش$/u, '$1').replace(/^كا(?=[نتي]\p{L}{2})/u, 'ك')
+  if (!/[a-z]/.test(key)) return key
+  return key.normalize('NFD').replace(/\p{M}/gu, '').replace(/^ma(?=.{3,}(?:ch|sh)$)(.*)(?:ch|sh)$/, '$1').replace(/kh|x|5/g, 'K').replace(/gh/g, 'G').replace(/sh|ch/g, 'C').replace(/9/g, 'q').replace(/8/g, 'h')
+    .replace(/ou|u|w/g, 'o').replace(/y/g, 'i').replace(/[e2']/g, '').replace(/(.)\1+/g, '$1')
 }

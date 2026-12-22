@@ -18,7 +18,7 @@
 // keeps only the candidates whose spelling agrees (arabic-spelling.mjs): marks says how it
 // compared ('exact', 'compatible', 'plain' when one side has no marks, 'conflict').
 // sameWord(a, b) says whether two spellings are one word: true, false or 'maybe'.
-import { alternateKey, foldKey, wordKey } from './keys.mjs'
+import { alternateKey, foldKey, folds, wordKey } from './keys.mjs'
 import { arabicBases } from './known-word-keys.js'
 import { annotated, compareSpellings, letters } from './arabic-spelling.mjs'
 import { createSegmenter, spacedParts } from './segment.mjs'
@@ -62,7 +62,7 @@ export function memoryIndex(net) {
   const byId = new Map(lemmas.map((lemma) => [lemma.id, lemma]))
   // A form's link: its row's sources (third cell) or Wiktionary's.
   const exact = new Map()
-  const folded = rules.fold ? new Map() : null
+  const folded = folds(rules) ? new Map() : null
   // A hit: the lemma, the form's tags (null: the lemma itself), the link's reliability,
   // the spellings it has under this key (Arabic: كِتَاب and كِتَابٌ).
   const put = (map, key, lemma, tags, sources, written) => {
@@ -92,11 +92,11 @@ export function memoryIndex(net) {
   tagLists.clear()
   for (const lemma of lemmas) {
     put(exact, lemma.key, lemma, null, lemma.sources, lemma.spelling)
-    if (folded) put(folded, foldKey(lemma.key), lemma, null, lemma.sources, lemma.spelling)
+    if (folded) put(folded, foldKey(lemma.key, rules), lemma, null, lemma.sources, lemma.spelling)
     for (const [form, tagIds, sources] of lemma.forms) {
       const key = keyOf(form)
       put(exact, key, lemma, key === lemma.key ? null : tagIds, sources || 'w', form)
-      if (folded) put(folded, foldKey(key), lemma, tagIds, sources || 'w', form)
+      if (folded) put(folded, foldKey(key, rules), lemma, tagIds, sources || 'w', form)
     }
   }
   const roman = net.roman || null
@@ -209,12 +209,12 @@ export function createNet(index) {
     let hits = direct(key)
     if (hits) return shape(hits, key, '', word)
     if ((hits = viaAlternate(key))) return shape(hits, key, 'alternate', word)
-    if (folded && (hits = folded.get(foldKey(key)))) return shape(hits, key, 'folded')
+    if (folded && (hits = folded.get(foldKey(key, rules)))) return shape(hits, key, 'folded')
     if (rules.arabic) {
       for (const base of arabicBases(word).slice(1)) if ((hits = direct(base))) return shape(hits, base, 'clitics')
     }
     if (key.includes('-')) {
-      for (const part of hyphenParts(key)) if ((hits = direct(part) || (folded && folded.get(foldKey(part))))) return shape(hits, part, 'part')
+      for (const part of hyphenParts(key)) if ((hits = direct(part) || (folded && folded.get(foldKey(part, rules))))) return shape(hits, part, 'part')
     }
     return []
   }
@@ -282,6 +282,7 @@ export function createNet(index) {
      */
     segment,
     unspaced: Boolean(rules.unspaced),
+    arabizi: Boolean(rules.darija),
     /** An ending written joined to the word before it in Latin letters (Japanese ました: yomimashita). */
     joins: (word) => index.isJoin(keyOf(word)),
     /** The word's most likely lemma ('' when the net doesn't know it). */

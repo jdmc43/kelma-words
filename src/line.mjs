@@ -5,6 +5,8 @@
 
 // (A zero-width non-joiner inside a word, Persian می‌خواهم, keeps it one word.)
 const WORD = /[\p{L}\p{M}](?:[\p{L}\p{M}\u0640]|['’ʼ\-‐\u200c](?=[\p{L}\p{M}]))*/gu
+// Darija in Latin letters writes ع ح ق ء خ with digits (ma3reftch, 7it, 9ra): inside or beside letters they are letters.
+const ARABIZI = /[\p{L}\p{M}2-9](?:[\p{L}\p{M}\u06402-9]|['’ʼ\-‐\u200c](?=[\p{L}\p{M}2-9]))*/gu
 
 /** A line as parts in order, [{ text, word }]: its words where they are, and what lies between them. */
 export function lineParts(line, words) {
@@ -26,7 +28,7 @@ export const isUnspaced = (text) => /[\p{Script=Han}\p{Script=Hiragana}\p{Script
 
 /**
  * @param {string} line
- * @param {{ unspaced?: boolean, segment?: Function } | null} [net] the language's loaded net
+ * @param {{ unspaced?: boolean, arabizi?: boolean, segment?: Function } | null} [net] the language's loaded net
  * @returns {{ text: string, start: number, end: number }[]}
  */
 export function lineWords(line, net = null) {
@@ -40,6 +42,6 @@ export function lineWords(line, net = null) {
     }
     return out
   }
-  for (const match of text.matchAll(WORD)) out.push({ text: match[0], start: match.index, end: match.index + match[0].length })
+  for (const match of text.matchAll(net?.arabizi ? ARABIZI : WORD)) if (/\p{L}/u.test(match[0])) out.push({ text: match[0], start: match.index, end: match.index + match[0].length })
   return out
 }
