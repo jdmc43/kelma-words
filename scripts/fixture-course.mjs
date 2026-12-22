@@ -3,7 +3,7 @@
 //   node scripts/fixture-course.mjs ../kelma-lexicon
 import fs from 'node:fs'
 import zlib from 'node:zlib'
-import { grammarLemma, grammarOf, knownGrammar, lemmasOf, lineWords, loadCourse, loadNet, planCard, readySentences, withBase } from '../src/index.mjs'
+import { grammarLemma, grammarOf, knownGrammar, lemmasOf, nextSentence, lineWords, loadCourse, loadNet, planCard, readySentences, withBase } from '../src/index.mjs'
 
 const lexicon = process.argv[2]
 const read = (file) => JSON.parse(zlib.gunzipSync(fs.readFileSync(`${lexicon}/${file}`)))
@@ -16,7 +16,7 @@ const TEXTS = {
   zh: ['我是学生。', '你去过中国吗？', '我吃了苹果。', '她比我高。', '书']
 }
 const SENTENCES = 40
-const out = { format: 'kelma-course-cases', version: 1, nets: {}, courses: {}, grammar: [], lemmas: [], segments: [], lookups: [], plans: [], ready: [], known: [] }
+const out = { format: 'kelma-course-cases', version: 1, nets: {}, courses: {}, grammar: [], lemmas: [], segments: [], lookups: [], plans: [], ready: [], next: [], known: [] }
 
 /** A net with only the lemmas (and, unspaced, the words) these texts touch. */
 function cut(net, texts, full) {
@@ -71,6 +71,20 @@ for (const [language, texts] of Object.entries(TEXTS)) {
   const first = course.sentences.slice(0, 12)
   const states = Object.fromEntries([...first.flatMap((sentence) => sentence.lemmas), ...first.flatMap((sentence) => sentence.grammar.map(grammarLemma))].map((id) => [id, 'memorizing']))
   for (const fresh of [0, 1]) out.ready.push({ language, states: Object.keys(states), had: [first[0].id], fresh, limit: 15, expected: readySentences({ course, states: new Map(Object.entries(states).map(([id, state]) => [id, { state }])), had: new Set([first[0].id]), fresh, limit: 15 }).map(({ id, missing }) => ({ id, missing })) })
+  // Eight sentences added one after the other, by someone starting out and by someone with those words and points.
+  for (const start of [{}, states]) {
+    const learned = new Map(Object.entries(start).map(([id, state]) => [id, { state }]))
+    const had = new Set()
+    const expected = []
+    for (let count = 0; count < 8; count++) {
+      const next = nextSentence({ course, states: learned, had })
+      if (!next) break
+      expected.push(next.id)
+      had.add(next.id)
+      for (const id of next.missing) learned.set(id.includes(':g:') ? grammarLemma(id) : id, { state: 'unreviewed' })
+    }
+    out.next.push({ language, states: Object.keys(start), expected })
+  }
   out.known.push({ language, texts: [...texts, ...texts.map((text) => `${text} `), ...texts.map((text) => ` ${text}`)], expected: knownGrammar([...texts, ...texts.map((text) => `${text} `), ...texts.map((text) => ` ${text}`)], { net, course }) })
 }
 fs.writeFileSync(new URL('../tests/fixtures/course.json', import.meta.url), `${JSON.stringify(out)}\n`)

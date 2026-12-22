@@ -105,6 +105,23 @@ export function readySentences({ course, states, had = new Set(), fresh = 1, lim
   return out
 }
 
+/** New things a sentence may bring: more for someone starting out (Ich bin …: ich, sein, its form), one later on. */
+const mostNew = (states) => (states.size < 40 ? 4 : states.size < 300 ? 2 : 1)
+
+/**
+ * The course's sentence to add next, or null: the most basic one that brings something new, but not too much; when there is
+ * none, the one with the least missing.
+ */
+export function nextSentence({ course, states, had = new Set() }) {
+  let least = null
+  for (const sentence of readySentences({ course, states, had, fresh: Infinity, limit: Infinity })) {
+    const count = sentence.missing.length
+    if (count >= 1 && count <= mostNew(states)) return sentence
+    if (!least || count < least.missing.length) least = sentence
+  }
+  return least
+}
+
 /** The grammar points a learner already knows, from the texts of cards they know (someone who starts with a full deck). */
 export function knownGrammar(texts, { net, course }) {
   const seen = new Map()

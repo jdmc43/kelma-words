@@ -109,7 +109,8 @@ export function grammarOf(text, { net, course }) {
       const reading = Boolean(matcher.t || matcher.n)
       for (const at of places(matcher, words, lower)) {
         if (reading) perWord[at[0]].push(point)
-        else take(point, at, true, matcher.w ? at : [])
+        // (A point about certain words, el and la, or to be: ser, teaches them.)
+        else take(point, at, true, matcher.w || (matcher.l && !matcher.p) ? at : [])
       }
     }
   }
