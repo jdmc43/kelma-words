@@ -282,6 +282,7 @@ export function createNet(index) {
      */
     segment,
     unspaced: Boolean(rules.unspaced),
+    arabizi: Boolean(rules.darija),
     /** An ending written joined to the word before it in Latin letters (Japanese ました: yomimashita). */
     joins: (word) => index.isJoin(keyOf(word)),
     /** The word's most likely lemma ('' when the net doesn't know it). */

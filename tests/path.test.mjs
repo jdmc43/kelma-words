@@ -85,3 +85,25 @@ test('sentences the learner is ready for have at most one new thing', () => {
 test('grammar met in three known cards is known', () => {
   assert.deepEqual(knownGrammar(['Quiero.', 'Veo.', 'Hablo.', 'Habla.'], { net, course }), ['es:g:present-1sg'])
 })
+
+test('real sentences of six languages, as Kelma Review’s port answers them (tests/fixtures/course.json)', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { lemmasOf, lineWords, withBase } = await import('../src/index.mjs')
+  const cases = JSON.parse(readFileSync(new URL('./fixtures/course.json', import.meta.url), 'utf8'))
+  const nets = new Map()
+  const netFor = (language) => {
+    if (!nets.has(language)) {
+      const own = loadNet(structuredClone(cases.nets[language]))
+      nets.set(language, own.base ? withBase(own, loadNet(structuredClone(cases.nets[own.base.language]))) : own)
+    }
+    return nets.get(language)
+  }
+  const courseOf = (language) => loadCourse(structuredClone(cases.courses[language]))
+  const as = (value) => JSON.parse(JSON.stringify(value))
+  for (const { language, text, expected } of cases.grammar) assert.deepEqual(as(grammarOf(text, { net: netFor(language), course: courseOf(language) })), expected, text)
+  for (const { language, text, expected } of cases.lemmas) assert.deepEqual(lemmasOf(text, netFor(language)), expected, text)
+  for (const { language, text, expected } of cases.segments) assert.deepEqual(lineWords(text, netFor(language)), expected, text)
+  for (const { language, text, states: known, notes, expected } of cases.plans) {
+    assert.deepEqual(as(planCard({ text }, { net: netFor(language), course: courseOf(language), states: states(known), notes: new Map(Object.entries(notes)) })), expected, text)
+  }
+})
