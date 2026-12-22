@@ -13,7 +13,7 @@
 //   …, v: 0                                                         and only in a text without a verb (no "is": أنا عيان)
 // Several points can fit one word (Spanish hablaba: I or he was speaking): the one whose person the sentence's pronoun
 // names is taken, without a pronoun the third person's, else the earliest in the course; sure says whether there was
-// only one.
+// only one, or a pronoun named it.
 import { lineWords } from './line.mjs'
 
 /** The least confidence of a word's likeliest lemma for its tags to count. */
@@ -119,7 +119,8 @@ export function grammarOf(text, { net, course }) {
     const cells = several.filter((point) => point.cell)
     for (const point of several.filter((each) => !each.cell)) take(point, [at], true)
     if (!cells.length) return
-    take(cells.find((point) => cues.includes(point.cell)) || cells[0], [at], cells.length === 1)
+    const cued = cells.find((point) => cues.includes(point.cell))
+    take(cued || cells[0], [at], cells.length === 1 || Boolean(cued && named.length))
   })
   return [...found.values()].sort((a, b) => course.rankOf(a.id) - course.rankOf(b.id))
 }
