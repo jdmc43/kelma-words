@@ -46,8 +46,7 @@ export function pathKind(text, net) {
  *   add: cards to make first, the most basic first ({ id, kind, deck, guid, front, back }, a word in another script with roman; back '' when the course has no
  *   meaning); needs: the notes to be learned before this one, those in add included; ask: more than PATH_ADDS
  */
-export function planCard({ text }, { net, course, states, notes }) {
-  const kind = pathKind(text, net)
+export function planCard({ text }, { net, course, states, notes }, kind = pathKind(text, net)) {
   const words = lineWords(text, net)
   const points = grammarOf(text, { net, course })
   const taught = new Set(points.flatMap((point) => point.taught))
