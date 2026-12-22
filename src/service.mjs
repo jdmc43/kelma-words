@@ -11,7 +11,7 @@
 //   await service.ops(who, { language, dialect, operations })
 //
 // who: whatever the data functions need to find the learner (the API: their email).
-import { lemmaStates } from './state.mjs'
+import { wordStates } from './state.mjs'
 import { resolve, withLearner } from './resolve.mjs'
 
 const EMPTY = () => ({ marks: [], links: [], forms: [], userLemmas: [], meanings: [], cards: [] })
@@ -71,7 +71,7 @@ export function createWordsService({ forLanguage, data, touch = () => {}, change
   async function context(who, language, dialect) {
     const { code, net } = await found(language, dialect)
     const own = await data(who, code)
-    return { code, data: own, states: lemmaStates(own), net: withLearner(net, own) }
+    return { code, data: own, states: wordStates(own), net: withLearner(net, own) }
   }
 
   return {
@@ -104,7 +104,7 @@ export function createWordsService({ forLanguage, data, touch = () => {}, change
       // The data now (not a copy from before those changes).
       touch(who, net.code)
       const own = await data(who, net.code)
-      const now = lemmaStates(own)
+      const now = wordStates(own)
       const affected = new Set()
       for (const table of ['marks', 'links', 'meanings', 'forms', 'userLemmas']) for (const row of changed[table] || []) affected.add(row.lemma)
       const changedNotes = new Set([...(changed.cards || []).map((card) => card.note), ...(changed.removedNotes || [])])
@@ -148,7 +148,7 @@ export function createWordsService({ forLanguage, data, touch = () => {}, change
       const sent = operations.map((op) => ({ ...op, language: code }))
       const answer = await sendOps(who, sent)
       touch(who, code)
-      const now = lemmaStates(await data(who, code))
+      const now = wordStates(await data(who, code))
       const touched = [...new Set(sent.map((op) => op.lemma))]
       return {
         language: code,

@@ -64,3 +64,11 @@ export function lemmaStates({ marks = [], links = [], cards = [] } = {}) {
   }
   return out
 }
+
+/** Whether a word id is a grammar point's of a learning path (path.mjs grammarLemma), not a word. */
+export const isGrammarLemma = (id) => /^user:[a-z]{2,3}:g:/.test(String(id))
+
+/** The states of the learner's words alone: what is listed and counted (levels, streaks, known words). */
+export function wordStates(data) {
+  return new Map([...lemmaStates(data)].filter(([id]) => !isGrammarLemma(id)))
+}

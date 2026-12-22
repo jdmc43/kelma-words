@@ -6,6 +6,7 @@
 //   const words = resolve(lines, { net, states })
 //   words[0] → { line: 0, text: 'Häusern', start, end, lemma: 'de:Haus', state: 'memorizing', sure: 0.97, dot: false, candidates: […] }
 import { lineWords } from './line.mjs'
+import { isGrammarLemma } from './state.mjs'
 
 /**
  * A lexicon with the learner's corrections and own lemmas on top.
@@ -23,6 +24,8 @@ export function withLearner(net, { forms = [], userLemmas = [] } = {}) {
   }
   for (const correction of forms) push(correction.action === 'remove' ? removed : added, keyOf(correction.form), correction.lemma)
   for (const own of userLemmas) {
+    // (A grammar point's title is no word: "Plural".)
+    if (isGrammarLemma(own.lemma)) continue
     push(added, keyOf(own.headword), own.lemma)
     for (const form of own.forms || []) push(added, keyOf(form), own.lemma)
   }
