@@ -1,5 +1,5 @@
 // @kelma/words: Kelma's word rules, the same in every app that works word states out.
-export { wordKey, alternateKey, foldKey, stripArabicMarks, arabicKey } from './keys.mjs'
+export { wordKey, alternateKey, foldKey, folds, stripArabicMarks, arabicKey } from './keys.mjs'
 export { arabicBases, arabicMatcher, isArabicFamily } from './known-word-keys.js'
 export { spelling, hasMarks, letters, annotated, compareSpellings } from './arabic-spelling.mjs'
 export { loadNet, createNet, memoryIndex, withBase, SOURCE_RELIABILITY, PATH_FACTOR, MARKS_FACTOR } from './net.mjs'
@@ -17,3 +17,5 @@ export { romanizeWord, romanizeText, romanizeWords, romanizationCode, READING_LA
 export { createSegmenter, memoryDictionary } from './segment.mjs'
 export { openNetDb, writeNetDb, dbIndex, NET_DB_FORMAT } from './netdb.mjs'
 export { LEXICON_LANGUAGES, LEXICON_CDN, LEXICON_RELEASES, LEXICON_VERSION, lexiconCode, lexiconBase, netUrl, releaseNetUrl, releaseDbUrl } from './languages.mjs'
+export { loadCourse, grammarOf, lemmasOf, likeliest, taggedWords, wordMatches, GRAMMAR_CONFIDENCE } from './course.mjs'
+export { planCard, pathKind, readySentences, knownGrammar, grammarLemma, courseGuid, PATH_DECKS, PATH_ADDS, KNOWN_IN_TEXTS } from './path.mjs'
