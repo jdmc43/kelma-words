@@ -107,3 +107,14 @@ test('real sentences of six languages, as Kelma Review’s port answers them (te
     assert.deepEqual(as(planCard({ text }, { net: netFor(language), course: courseOf(language), states: states(known), notes: new Map(Object.entries(notes)) })), expected, text)
   }
 })
+
+test('a grammar point is no word: not listed, not counted, its title not looked up', async () => {
+  const { emptyWordData, isGrammarLemma, withLearner, wordStates } = await import('../src/index.mjs')
+  const point = grammarLemma('es:g:plural')
+  const data = { ...emptyWordData(), marks: [{ lemma: 'es:casa', state: 'stable', at: 1 }, { lemma: point, state: 'stable', at: 1 }], userLemmas: [{ lemma: point, headword: 'Plural', pos: 'grammar', forms: [] }, { lemma: 'user:es:guay', headword: 'guay', pos: 'adj', forms: [] }] }
+  assert.ok(isGrammarLemma(point) && !isGrammarLemma('user:es:guay') && !isGrammarLemma('es:g'))
+  assert.deepEqual([...wordStates(data).keys()], ['es:casa'])
+  const theirs = withLearner(net, data)
+  assert.deepEqual(theirs.lookup('Plural'), [])
+  assert.equal(theirs.lookup('guay')[0].id, 'user:es:guay')
+})
