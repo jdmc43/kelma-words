@@ -8,6 +8,7 @@
 //   if (await words.start()) await words.resolve(lines)      // false: this learner isn't on it yet
 //   words.stateOf('Häusern')  → 'memorizing'      words.dotOf('Katze') → true
 //   words.subscribe(() => rerender())             await words.refresh()   (changes since)
+//   words.entries(keyOf)   the learner's words in the text with their meanings and cards, by the app's word keys
 //   words.partsOf('我们今天去')  → the line split into its words as the API split it (Chinese, Japanese, Thai)
 
 // The old names the apps' styles use (new, learning, young, mature, ignore).
@@ -27,9 +28,12 @@ const plainKey = (text) => stripArabicMarks(lookupKey(text))
  * @param {(method: string, path: string, body?: object) => Promise<any>} input.request the API (with the learner's auth)
  * @param {string} input.language Kelma's language name
  * @param {string} [input.dialect] the dialect, if the app knows it (else the learner's own)
+ * @param {boolean} [input.textOnly] only what the texts resolved need (no list of every word the learner has)
  */
-export function createWordsClient({ request, language, dialect = '' }) {
+export function createWordsClient({ request, language, dialect = '', textOnly = false }) {
   let states = new Map()
+  // What the learner has on a lemma: { word, meaning, card, phrases }.
+  const facts = new Map()
   let cursor = null
   let enabled = false
   const words = new Map()
@@ -40,8 +44,16 @@ export function createWordsClient({ request, language, dialect = '' }) {
   const query = () => new URLSearchParams({ language, ...(dialect ? { dialect } : {}) }).toString()
   const notify = () => { for (const listener of listeners) listener() }
 
-  const patch = (changed) => {
+  const learn = (mine, changed = {}) => {
     let any = false
+    for (const [lemma, state] of Object.entries(changed)) if (!state && facts.delete(lemma)) any = true
+    for (const [lemma, fact] of Object.entries(mine || {})) {
+      if (JSON.stringify(facts.get(lemma)) !== JSON.stringify(fact)) { facts.set(lemma, fact); any = true }
+    }
+    return any
+  }
+  const patch = (changed, mine = null) => {
+    let any = learn(mine, changed || {})
     for (const [lemma, state] of Object.entries(changed || {})) {
       if (state) {
         if (states.get(lemma) !== state) { states.set(lemma, state); any = true }
@@ -75,6 +87,8 @@ export function createWordsClient({ request, language, dialect = '' }) {
 
     /** The learner's lemma states; false when they aren't on the new model for this language yet. */
     async start() {
+      // (The first text's answer brings the states and the cursor.)
+      if (textOnly) { enabled = true; return true }
       const answer = await request('GET', `/user/words/states?${query()}`)
       // Only an explicit yes (anything else, an older or unknown answer: the app keeps its old path).
       enabled = answer?.enabled === true
@@ -90,8 +104,17 @@ export function createWordsClient({ request, language, dialect = '' }) {
       const list = [...new Set((lines || []).map((line) => String(line ?? '')).filter((line) => line.trim()))]
       for (let start = 0; start < list.length; start += RESOLVE_LINES) {
         const batch = list.slice(start, start + RESOLVE_LINES)
-        const answer = await request('POST', '/user/words/resolve', { language, ...(dialect ? { dialect } : {}), lines: batch })
+        const answer = await request('POST', '/user/words/resolve', { language, ...(dialect ? { dialect } : {}), lines: batch, compact: true })
         const spans = new Map(batch.map((line) => [line, []]))
+        // (An earlier cursor stays: what changed since then is asked for again, none of it missed.)
+        cursor ||= answer?.cursor || null
+        for (const [lemma, { state, ...fact }] of Object.entries(answer?.mine || {})) {
+          if (state) states.set(lemma, state)
+          facts.set(lemma, fact)
+        }
+        for (const [index, at] of (answer?.spans || []).entries()) {
+          for (let step = 0; step + 1 < at.length; step += 2) spans.get(batch[index])?.push({ text: batch[index].slice(at[step], at[step + 1]), start: at[step], end: at[step + 1] })
+        }
         for (const word of answer?.words || []) {
           if (Number.isInteger(word.start) && Number.isInteger(word.end)) spans.get(batch[word.line])?.push({ text: word.text, start: word.start, end: word.end })
         }
@@ -132,6 +155,33 @@ export function createWordsClient({ request, language, dialect = '' }) {
     dotOf: (text) => Boolean(info(text)?.dot),
     stateOfLemma: (lemma) => states.get(lemma) ?? null,
 
+    /**
+     * The learner's words among those resolved, as the apps' word panels read them: { key: { learnStatus, formOf, cardId,
+     * meaning, description } } by the app's keys, each with its headword (formOf) and their phrases found in the text.
+     */
+    entries(keyOf = lookupKey) {
+      const out = {}
+      const entryFor = (lemma, key) => {
+        const fact = facts.get(lemma)
+        return { learnStatus: LEGACY_STATES[states.get(lemma)], formOf: keyOf(fact?.word || '') || key, cardId: fact?.card || 'manual', meaning: fact?.meaning || '' }
+      }
+      for (const text of texts) {
+        const found = info(text)
+        const key = found?.state ? keyOf(text) : ''
+        if (!key || out[key]) continue
+        out[key] = { ...entryFor(found.lemma, key), description: found.candidates.find((candidate) => candidate.id === found.lemma)?.tags?.[0] || '' }
+      }
+      // A word's own entry wins over another word's form written the same.
+      for (const [lemma, fact] of facts) {
+        if (!states.has(lemma)) continue
+        for (const written of [...(fact.phrases || []), fact.word]) {
+          const key = keyOf(written)
+          if (key) out[key] = entryFor(lemma, key)
+        }
+      }
+      return out
+    },
+
     /** The learner acted (accepted a card, marked a word): shown at once; the API confirms. */
     set(lemma, state) {
       patch({ [lemma]: state })
@@ -139,7 +189,7 @@ export function createWordsClient({ request, language, dialect = '' }) {
 
     /** The states that changed since the last answer (a review elsewhere, another app). */
     async refresh() {
-      if (!cursor) return this.start()
+      if (!cursor) return textOnly ? undefined : this.start()
       const answer = await request('GET', `/user/words/changes?${query()}&since=${encodeURIComponent(cursor)}`)
       cursor = answer?.cursor || cursor
       // The learner's forms or own lemmas changed: the words may have other candidates now.
@@ -147,7 +197,7 @@ export function createWordsClient({ request, language, dialect = '' }) {
         words.clear()
         await this.resolve([...texts])
       }
-      patch(answer?.states)
+      patch(answer?.states, answer?.mine)
     },
 
     /** Why a word has its state (the API's explain): its candidates with their marks, notes and cards. */
@@ -169,7 +219,7 @@ export function createWordsClient({ request, language, dialect = '' }) {
     /** Operations (mark, link, corrections, own words, meanings); the answer's states are applied. */
     async ops(operations) {
       const answer = await request('POST', '/user/words/ops', { language, ...(dialect ? { dialect } : {}), operations })
-      patch(answer?.states)
+      patch(answer?.states, answer?.mine)
       return answer
     },
 
