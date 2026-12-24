@@ -38,6 +38,9 @@ export function createWordsClient({ request, language, dialect = '', textOnly = 
   let enabled = false
   const words = new Map()
   const texts = new Set() // what was resolved (resolved again when the learner's forms change)
+  // What ensure asked for, found or not: a number, say, is no word and never will be.
+  const asked = new Set()
+  let ensuring = Promise.resolve()
   // Each resolved line's words where the API found them (a language written without spaces: the net's split).
   const lineWords = new Map()
   const listeners = new Set()
@@ -130,10 +133,16 @@ export function createWordsClient({ request, language, dialect = '', textOnly = 
       notify()
     },
 
-    /** Words not resolved yet (the app's own tokens): resolved now. */
-    async ensure(texts) {
-      const missing = [...new Set((texts || []).filter((text) => text && !entry(text)))]
-      if (missing.length) await this.resolve(missing)
+    /** Words not resolved yet (the app's own tokens): resolved now, each asked for once, also by two at the same moment. */
+    ensure(texts) {
+      const next = ensuring.catch(() => {}).then(async () => {
+        const missing = [...new Set((texts || []).filter((text) => text && !asked.has(text) && !entry(text)))]
+        if (!missing.length) return
+        await this.resolve(missing)
+        for (const text of missing) asked.add(text)
+      })
+      ensuring = next
+      return next
     },
 
     has: (text) => Boolean(entry(text)),
@@ -195,6 +204,7 @@ export function createWordsClient({ request, language, dialect = '', textOnly = 
       // The learner's forms or own lemmas changed: the words may have other candidates now.
       if (answer?.reresolve && texts.size) {
         words.clear()
+        asked.clear()
         await this.resolve([...texts])
       }
       patch(answer?.states, answer?.mine)
