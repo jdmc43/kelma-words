@@ -140,3 +140,26 @@ test('a server answering others too gets to between a long answer\'s steps', asy
   await service.resolve('learner', { language: 'German', lines: ['Das Haus dort'] })
   assert.ok(pauses >= 3)
 })
+
+test('ensure asks for a word once, whether it is one or not, also when asked twice at the same moment', async () => {
+  const api = setup()
+  const words = createWordsClient({ request: api.request, language: 'German', textOnly: true })
+  let shown = 0
+  words.subscribe(() => { shown += 1 })
+  await Promise.all([words.ensure(['Haus', '2026', '%']), words.ensure(['Haus', '2026']), words.ensure(['2026'])])
+  await words.ensure(['2026', 'Haus'])
+  assert.deepEqual(api.requests, ['POST /user/words/resolve'])
+  assert.equal(shown, 1, 'an app that asks again when told of news stops there')
+  await words.ensure(['Blick'])
+  assert.equal(api.requests.length, 2)
+})
+
+test('ensure that failed can be asked again', async () => {
+  const api = setup()
+  let away = true
+  const words = createWordsClient({ request: (...args) => (away ? Promise.reject(new Error('offline')) : api.request(...args)), language: 'German', textOnly: true })
+  await assert.rejects(words.ensure(['Haus']))
+  away = false
+  await words.ensure(['Haus'])
+  assert.equal(words.has('Haus'), true)
+})
