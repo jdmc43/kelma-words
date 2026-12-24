@@ -5,14 +5,16 @@
 //
 //   const service = createWordsService({ forLanguage, data, touch, changesSince, sendOps })
 //   await service.states(who, { language, dialect })      → { language, states: { lemma: state }, cursor }
-//   await service.resolve(who, { language, dialect, lines })
+//   await service.resolve(who, { language, dialect, lines })   the words of a text; mine: what the learner has on them
+//   await service.list(who, { language, dialect, stages, q })  the learner's words themselves, a page at a time
 //   await service.changes(who, { language, dialect, since })
 //   await service.explain(who, { language, dialect, word })
 //   await service.ops(who, { language, dialect, operations })
 //
 // who: whatever the data functions need to find the learner (the API: their email).
+import { factOf, headwordOf, once, phraseFinder } from './own.mjs'
 import { wordStates } from './state.mjs'
-import { resolve, withLearner } from './resolve.mjs'
+import { createResolver, withLearner } from './resolve.mjs'
 
 const EMPTY = () => ({ marks: [], links: [], forms: [], userLemmas: [], meanings: [], cards: [] })
 
@@ -60,8 +62,10 @@ function noList(language, dialect) {
  * @param {(who: any, code: string, since: string) => Promise<object>} input.changesSince the rows changed since a cursor (with serverTime)
  * @param {(who: any, operations: object[]) => Promise<{ serverTime: string, results: object[] }>} input.sendOps applies operations (each with its language)
  * @param {string} [input.version] the lexicon's version (in answers)
+ * @param {() => () => Promise<void>} [input.turns] for a server that answers others too: turns() → pause(), awaited between a
+ *   long answer's steps to let them through
  */
-export function createWordsService({ forLanguage, data, touch = () => {}, changesSince, sendOps, version = '' }) {
+export function createWordsService({ forLanguage, data, touch = () => {}, changesSince, sendOps, version = '', turns = () => async () => {} }) {
   async function found(language, dialect) {
     const net = await forLanguage(language, dialect)
     if (!net) throw noList(language, dialect)
@@ -71,7 +75,13 @@ export function createWordsService({ forLanguage, data, touch = () => {}, change
   async function context(who, language, dialect) {
     const { code, net } = await found(language, dialect)
     const own = await data(who, code)
-    return { code, data: own, states: wordStates(own), net: withLearner(net, own) }
+    // (The states are the same map until the learner's data changes: not to be changed.)
+    return { code, data: own, states: once(own.links, 'states', () => wordStates(own)), net: withLearner(net, own) }
+  }
+
+  /** { lemma: { word, meaning, card, phrases } } of those of these lemmas that are the learner's. */
+  function mineOf(lemmas, { net, states, own }) {
+    return Object.fromEntries([...lemmas].filter((id) => states.has(id)).map((id) => [id, factOf(id, states.get(id), { net, own })]))
   }
 
   return {
@@ -87,10 +97,62 @@ export function createWordsService({ forLanguage, data, touch = () => {}, change
      * The words of lines of text: each word's lemma (the learner's candidate, else the most
      * likely), its state, how sure, whether it gets a new-lemma dot, and its candidates (an app
      * re-picks after a change: the first candidate with a state).
+     *
+     * mine: what the learner has on the text's words ({ lemma: { state, word, meaning, card, phrases } }), their phrases
+     * found in it included; with cursor (for changes) an app needs nothing else of theirs.
+     * compact: each word once, and where they are as spans ([start, end, start, end, …] a line).
      */
-    async resolve(who, { language, dialect, lines }) {
-      const { code, states, net } = await context(who, language, dialect)
-      return { language: code, lexicon: version, words: resolve(lines, { net, states }) }
+    async resolve(who, { language, dialect, lines, compact = false }) {
+      const { code, states, net, data: own } = await context(who, language, dialect)
+      const pause = turns()
+      const resolver = createResolver({ net, states })
+      const phrasesIn = phraseFinder({ net, own, states })
+      const theirs = new Set()
+      const words = []
+      const spans = []
+      for (const [index, line] of lines.entries()) {
+        const found = resolver.wordsOf(line)
+        for (const { text, start, end } of found) {
+          const word = resolver.word(text)
+          if (!compact) words.push({ line: index, text, start, end, ...word })
+          await pause()
+        }
+        if (compact) spans.push(found.flatMap(({ start, end }) => [start, end]))
+        for (const lemma of phrasesIn(found)) theirs.add(lemma)
+      }
+      if (compact) for (const [text, word] of resolver.seen) words.push({ text, ...word })
+      for (const word of resolver.seen.values()) for (const candidate of word.candidates) if (candidate.theirs) theirs.add(candidate.id)
+      const mine = {}
+      for (const id of theirs) {
+        mine[id] = { state: states.get(id).state, ...factOf(id, states.get(id), { net, own }) }
+        await pause()
+      }
+      return { language: code, lexicon: version, words, ...(compact ? { spans } : {}), mine, cursor: own.cursor || null }
+    },
+
+    /**
+     * The learner's words, a page at a time: those in these stages (all when none are named) whose headword or meaning has
+     * q in it, new ones first, then the last reviewed. counts: how many in each stage, whatever q is.
+     */
+    async list(who, { language, dialect, stages = [], q = '', offset = 0, limit = 100 }) {
+      const { code, states, net, data: own } = await context(who, language, dialect)
+      const pause = turns()
+      const counts = {}
+      const rows = []
+      const wanted = String(q || '').normalize('NFC').trim().toLowerCase()
+      for (const [id, info] of states) {
+        counts[info.state] = (counts[info.state] || 0) + 1
+        if (stages.length && !stages.includes(info.state)) continue
+        if (wanted) {
+          await pause()
+          const meaning = once(own.meanings, 'texts', (all) => new Map(all.map((row) => [row.lemma, String(row.meaning || '').toLowerCase()]))).get(id) || ''
+          if (!meaning.includes(wanted) && !net.keyOf(headwordOf(id, { net, own })).includes(net.keyOf(wanted))) continue
+        }
+        rows.push([id, info])
+      }
+      rows.sort((a, b) => (b[1].lastReview ?? Infinity) - (a[1].lastReview ?? Infinity) || 0)
+      const words = rows.slice(offset, offset + limit).map(([id, info]) => ({ lemma: id, state: info.state, lastReview: info.lastReview, ...factOf(id, info, { net, own }) }))
+      return { language: code, counts, total: rows.length, words }
     },
 
     /**
@@ -104,7 +166,7 @@ export function createWordsService({ forLanguage, data, touch = () => {}, change
       // The data now (not a copy from before those changes).
       touch(who, net.code)
       const own = await data(who, net.code)
-      const now = wordStates(own)
+      const now = once(own.links, 'states', () => wordStates(own))
       const affected = new Set()
       for (const table of ['marks', 'links', 'meanings', 'forms', 'userLemmas']) for (const row of changed[table] || []) affected.add(row.lemma)
       const changedNotes = new Set([...(changed.cards || []).map((card) => card.note), ...(changed.removedNotes || [])])
@@ -112,6 +174,7 @@ export function createWordsService({ forLanguage, data, touch = () => {}, change
       return {
         language: net.code,
         states: Object.fromEntries([...affected].map((lemma) => [lemma, now.get(lemma)?.state ?? null])),
+        mine: mineOf(affected, { net: net.net, states: now, own }),
         // Forms or own lemmas changed: words may have other candidates (an app resolves again).
         ...((changed.forms || []).length || (changed.userLemmas || []).length ? { reresolve: true } : {}),
         cursor: changed.serverTime || since
@@ -144,16 +207,18 @@ export function createWordsService({ forLanguage, data, touch = () => {}, change
      * the new states of the lemmas they touched.
      */
     async ops(who, { language, dialect, operations }) {
-      const { code } = await found(language, dialect)
+      const { code, net } = await found(language, dialect)
       const sent = operations.map((op) => ({ ...op, language: code }))
       const answer = await sendOps(who, sent)
       touch(who, code)
-      const now = wordStates(await data(who, code))
+      const own = await data(who, code)
+      const now = wordStates(own)
       const touched = [...new Set(sent.map((op) => op.lemma))]
       return {
         language: code,
         results: answer.results,
         states: Object.fromEntries(touched.map((lemma) => [lemma, now.get(lemma)?.state ?? null])),
+        mine: mineOf(touched, { net, states: now, own }),
         cursor: answer.serverTime
       }
     }
@@ -182,7 +247,7 @@ export function serviceRequest(service, who, { enabled = async () => true } = {}
         }
       }
       case 'POST /user/words/resolve':
-        return service.resolve(who, { language, dialect, lines: (input.lines || []).map(String) })
+        return service.resolve(who, { language, dialect, lines: (input.lines || []).map(String), compact: input.compact === true })
       case 'GET /user/words/changes':
         return service.changes(who, { language, dialect, since: String(input.since || '') })
       case 'GET /user/words/explain':

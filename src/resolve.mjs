@@ -46,22 +46,23 @@ export function withLearner(net, { forms = [], userLemmas = [] } = {}) {
 }
 
 /**
- * @param {string[]} lines
- * @param {object} input
- * @param {{ lookup: Function, isName: Function }} input.net a net (loadNet, withBase, withLearner)
- * @param {Map<string, { state: string }>} input.states lemmaStates(…)
+ * The words of lines, one line at a time: wordsOf(line) → [{ text, start, end }], word(text) → its lemma, state and
+ * candidates (worked out once for a text's many uses of a word).
+ * @param {{ net: { lookup: Function, isName: Function }, states: Map<string, { state: string }> }} input
+ *   net: loadNet, withBase, withLearner; states: lemmaStates(…)
  */
-export function resolve(lines, { net, states }) {
-  const out = []
+export function createResolver({ net, states }) {
   const seen = new Map()
-  lines.forEach((line, index) => {
-    // A language written without spaces: its words as the net splits the line.
-    for (const word of lineWords(line, net)) {
-      let resolved = seen.get(word.text)
+  return {
+    seen,
+    // (A language written without spaces: its words as the net splits the line.)
+    wordsOf: (line) => lineWords(line, net),
+    word(text) {
+      let resolved = seen.get(text)
       if (!resolved) {
-        const candidates = net.lookup(word.text)
+        const candidates = net.lookup(text)
         const theirs = candidates.filter((hit) => states.has(hit.id)).sort((a, b) => b.confidence - a.confidence)[0] || null
-        const name = net.isName?.(word.text) || false
+        const name = net.isName?.(text) || false
         resolved = {
           lemma: theirs?.id || candidates[0]?.id || null,
           state: theirs ? states.get(theirs.id).state : null,
@@ -70,10 +71,15 @@ export function resolve(lines, { net, states }) {
           name,
           candidates: candidates.map((hit) => ({ id: hit.id, lemma: hit.lemma, pos: hit.pos, tags: hit.tags, confidence: hit.confidence, ...(hit.lemmaSpelling ? { spelling: hit.lemmaSpelling } : {}), theirs: states.has(hit.id) }))
         }
-        seen.set(word.text, resolved)
+        seen.set(text, resolved)
       }
-      out.push({ line: index, text: word.text, start: word.start, end: word.end, ...resolved })
+      return resolved
     }
-  })
-  return out
+  }
+}
+
+/** Every word of lines, in order: [{ line, text, start, end, lemma, state, sure, dot, name, candidates }]. */
+export function resolve(lines, { net, states }) {
+  const resolver = createResolver({ net, states })
+  return lines.flatMap((line, index) => resolver.wordsOf(line).map(({ text, start, end }) => ({ line: index, text, start, end, ...resolver.word(text) })))
 }
